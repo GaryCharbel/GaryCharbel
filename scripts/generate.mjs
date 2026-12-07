@@ -14,8 +14,6 @@ const CONFIG = {
   pinned: [],
   // Used only when a repo has no description on GitHub.
   descriptions: {
-    'rosea-pos': 'Flutter desktop point-of-sale for beauty salons.',
-    rosea: 'Salon platform backend: Supabase schema for reservations and back office.',
     'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
   },
 };

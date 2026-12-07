@@ -4,10 +4,8 @@
 </div>
 
 <div align="center">
-  <a href="https://github.com/GaryCharbel/rosea-pos"><img src="assets/pin-1.svg" width="49%" alt="rosea-pos"></a>
-  <a href="https://github.com/GaryCharbel/rosea"><img src="assets/pin-2.svg" width="49%" alt="rosea"></a>
-  <a href="https://github.com/GaryCharbel/shopify-connect"><img src="assets/pin-3.svg" width="49%" alt="shopify-connect"></a>
-  <a href="https://github.com/GaryCharbel/BookVoyage"><img src="assets/pin-4.svg" width="49%" alt="BookVoyage"></a>
+  <a href="https://github.com/GaryCharbel/shopify-connect"><img src="assets/pin-1.svg" width="49%" alt="shopify-connect"></a>
+  <a href="https://github.com/GaryCharbel/BookVoyage"><img src="assets/pin-2.svg" width="49%" alt="BookVoyage"></a>
 </div>
 
 <div align="center">
