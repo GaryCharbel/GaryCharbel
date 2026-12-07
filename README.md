@@ -9,5 +9,5 @@
 </div>
 
 <div align="center">
-  <img src="assets/contributions.svg" width="100%" alt="2311 contributions in the last year">
+  <img src="assets/contributions.svg" width="100%" alt="2312 contributions in the last year">
 </div>
