@@ -1,15 +1,16 @@
 // Generates the profile README and its SVG cards from live GitHub data.
 // Usage: GH_TOKEN=<token> node scripts/generate.mjs
-// No dependencies. Edit the CONFIG block to change copy, skills or pinned repos.
+// No dependencies. Edit the CONFIG block to change copy or pinned repos.
+// Languages and stacks are detected from the repositories themselves (see STACK_RULES).
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
-  skills: ['Flutter', 'Dart', 'TypeScript', 'Next.js', 'Supabase', 'Shopify', 'Rust', 'Python'],
   // Repo names to pin, in order. Empty = the 4 most recently pushed public, non-fork repos.
   pinned: [],
   // Used only when a repo has no description on GitHub.
@@ -42,27 +43,107 @@ const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
-async function fetchData() {
-  const query = `query($login:String!){user(login:$login){
-    login name avatarUrl(size:192)
-    pullRequests{totalCount}
-    repositories(ownerAffiliations:OWNER,first:100,orderBy:{field:PUSHED_AT,direction:DESC}){
-      totalCount
-      nodes{name url isPrivate isFork description stargazerCount pushedAt
-        languages(first:6,orderBy:{field:SIZE,direction:DESC}){nodes{name color}}}}
-    contributionsCollection{contributionCalendar{totalContributions
-      weeks{contributionDays{date contributionCount}}}}}}`;
+async function gql(query, variables) {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'profile-readme' },
-    body: JSON.stringify({ query, variables: { login: CONFIG.login } }),
+    body: JSON.stringify({ query, variables }),
   });
-  const json = await res.json();
-  if (!res.ok || json.errors || !json.data?.user) {
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.data?.user) {
     console.error('GitHub API request failed:', res.status, JSON.stringify(json.errors ?? json));
     process.exit(1);
   }
   return json.data.user;
+}
+
+async function fetchUser() {
+  return gql(
+    `query($login:String!){user(login:$login){
+      login name avatarUrl(size:192)
+      contributionsCollection{contributionCalendar{totalContributions
+        weeks{contributionDays{date contributionCount}}}}}}`,
+    { login: CONFIG.login },
+  );
+}
+
+// Every repository the account owns, collaborates on or reaches through an organisation,
+// with the root manifests that reveal which frameworks each one uses.
+async function fetchRepos() {
+  const blob = (alias, path) => `${alias}:object(expression:"HEAD:${path}"){... on Blob{text}}`;
+  const query = `query($login:String!,$after:String){user(login:$login){
+    repositories(ownerAffiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER],first:40,after:$after,orderBy:{field:PUSHED_AT,direction:DESC}){
+      pageInfo{hasNextPage endCursor}
+      nodes{name url isPrivate isFork description stargazerCount pushedAt owner{login}
+        languages(first:15,orderBy:{field:SIZE,direction:DESC}){nodes{name color}}
+        ${blob('pkg', 'package.json')} ${blob('pub', 'pubspec.yaml')} ${blob('pom', 'pom.xml')}
+        ${blob('gradle', 'build.gradle')} ${blob('cargo', 'Cargo.toml')} ${blob('req', 'requirements.txt')}
+        tree:object(expression:"HEAD:"){... on Tree{entries{name}}}}}}}`;
+  const repos = [];
+  let after = null;
+  do {
+    const page = (await gql(query, { login: CONFIG.login, after })).repositories;
+    repos.push(...page.nodes);
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  return repos;
+}
+
+// A stack counts when at least one repository matches its rule.
+const STACK_RULES = {
+  Flutter: (r) => r.langs.has('Dart') || /\bflutter:/.test(r.pub),
+  React: (r) => r.npm.has('react'),
+  'Next.js': (r) => r.npm.has('next'),
+  SvelteKit: (r) => r.npm.has('@sveltejs/kit'),
+  Vite: (r) => r.npm.has('vite'),
+  'Tailwind CSS': (r) => r.npm.has('tailwindcss'),
+  'Node.js': (r) => r.hasPkg && !['react', 'next', 'svelte', 'vite'].some((d) => r.npm.has(d)),
+  'Discord.js': (r) => r.npm.has('discord.js'),
+  Tauri: (r) => r.npm.has('@tauri-apps/api'),
+  Supabase: (r) => r.npm.has('@supabase/supabase-js') || /supabase_flutter/.test(r.pub) || r.files.has('supabase'),
+  Firebase: (r) => r.npm.has('firebase') || /firebase_core/.test(r.pub) || r.files.has('firebase.json'),
+  PostgreSQL: (r) => r.npm.has('pg') || r.langs.has('PLpgSQL'),
+  MySQL: (r) => r.npm.has('mysql2') || /mysql/i.test(r.cargo + r.req),
+  '.NET': (r) => r.langs.has('C#'),
+  'Spring Boot': (r) => /spring-boot/.test(r.pom + r.gradle),
+  Shopify: (r) => r.langs.has('Liquid') || [...r.npm].some((d) => d.startsWith('@shopify/')),
+  Docker: (r) => r.langs.has('Dockerfile'),
+};
+
+// Platform folders that `flutter create` generates; not languages the project was written in.
+const FLUTTER_SCAFFOLD = new Set(['C++', 'CMake', 'C', 'Swift', 'Kotlin', 'Objective-C', 'Ruby']);
+
+function analyse(repos) {
+  const languages = new Set();
+  const stackCounts = new Map();
+  for (const repo of repos) {
+    if (repo.isFork) continue;
+    let deps = {};
+    try {
+      const pkg = JSON.parse(repo.pkg?.text ?? '{}');
+      deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    } catch {
+      // An unparseable package.json just contributes no dependencies.
+    }
+    const facts = {
+      langs: new Set(repo.languages.nodes.map((l) => l.name)),
+      npm: new Set(Object.keys(deps)),
+      hasPkg: Boolean(repo.pkg),
+      pub: repo.pub?.text ?? '',
+      pom: repo.pom?.text ?? '',
+      gradle: repo.gradle?.text ?? '',
+      cargo: repo.cargo?.text ?? '',
+      req: repo.req?.text ?? '',
+      files: new Set((repo.tree?.entries ?? []).map((e) => e.name)),
+    };
+    const isFlutter = facts.langs.has('Dart');
+    for (const lang of facts.langs) if (!(isFlutter && FLUTTER_SCAFFOLD.has(lang))) languages.add(lang);
+    for (const [name, rule] of Object.entries(STACK_RULES)) {
+      if (rule(facts)) stackCounts.set(name, (stackCounts.get(name) ?? 0) + 1);
+    }
+  }
+  const stacks = [...stackCounts].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  return { languages: [...languages].sort(), stacks };
 }
 
 // Flutter projects are mostly generated C++/CMake by size; show the language actually written.
@@ -99,7 +180,7 @@ ${body}
 
 const ICONS = {
   repo: `<path d="M6 4h11a1 1 0 0 1 1 1v14H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 17a2 2 0 0 1 2-2h11"/>`,
-  pr: `<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M7 8v8"/><path d="M17 16v-6a3 3 0 0 0-3-3h-2"/>`,
+  stack: `<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>`,
   grid: `<rect x="5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1.2"/>`,
   code: `<path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/>`,
 };
@@ -120,7 +201,7 @@ async function fetchAvatar(url) {
   }
 }
 
-function headerSvg(user, stats, avatar) {
+function headerSvg(user, stats, stacks, avatar) {
   const pad = 32;
   const av = 88;
   const tx = avatar ? pad + av + 22 : pad;
@@ -131,28 +212,34 @@ function headerSvg(user, stats, avatar) {
     : '';
   let chips = '';
   let cx = pad;
-  for (const skill of CONFIG.skills) {
-    const w = Math.round(skill.length * 6.7 + 22);
-    chips += `<rect x="${cx}" y="142" width="${w}" height="24" rx="12" fill="${C.card}" stroke="${C.border}"/>
-<text x="${cx + w / 2}" y="158.5" font-size="11.5" font-weight="600" fill="${C.muted}" text-anchor="middle">${esc(skill)}</text>\n`;
+  let cy = 142;
+  for (const stack of stacks) {
+    const w = Math.round(stack.length * 6.7 + 22);
+    if (cx + w > W - pad) {
+      cx = pad;
+      cy += 32;
+    }
+    chips += `<rect x="${cx}" y="${cy}" width="${w}" height="24" rx="12" fill="${C.card}" stroke="${C.border}"/>
+<text x="${cx + w / 2}" y="${cy + 16.5}" font-size="11.5" font-weight="600" fill="${C.muted}" text-anchor="middle">${esc(stack)}</text>\n`;
     cx += w + 8;
   }
+  const ty = (stacks.length ? cy + 24 : 118) + 24;
   const gap = 14;
   const tw = (W - pad * 2 - gap * 3) / 4;
   const tiles = stats
     .map((s, i) => {
       const x = pad + i * (tw + gap);
-      return `<rect x="${x}" y="190" width="${tw}" height="68" rx="14" fill="${C.card}"/>
-${icon(s.icon, x + 14, 204, 40, s.color)}
-<text x="${x + 66}" y="219" font-size="12" fill="${C.muted}">${esc(s.label)}</text>
-<text x="${x + 66}" y="244" font-size="21" font-weight="700" fill="${C.text}">${esc(fmt(s.value))}</text>`;
+      return `<rect x="${x}" y="${ty}" width="${tw}" height="68" rx="14" fill="${C.card}"/>
+${icon(s.icon, x + 14, ty + 14, 40, s.color)}
+<text x="${x + 66}" y="${ty + 29}" font-size="12" fill="${C.muted}">${esc(s.label)}</text>
+<text x="${x + 66}" y="${ty + 54}" font-size="21" font-weight="700" fill="${C.text}">${esc(fmt(s.value))}</text>`;
     })
     .join('\n');
   const name = (user.name || user.login).trim();
   return svg(
     W,
-    290,
-    `${name} (@${user.login}): ${CONFIG.tagline}. ${stats.map((s) => `${s.label}: ${s.value}`).join(', ')}.`,
+    ty + 68 + 32,
+    `${name} (@${user.login}): ${CONFIG.tagline}. Works with ${stacks.join(', ')}. ${stats.map((s) => `${s.label}: ${s.value}`).join(', ')}.`,
     `${picture}
 <text x="${tx}" y="68" font-size="30" font-weight="700" fill="${C.text}">${esc(name)}</text>
 <text x="${tx}" y="92" font-size="14" font-weight="600" fill="${C.accent}">@${esc(user.login)}</text>
@@ -248,14 +335,14 @@ ${legend}`,
   );
 }
 
-function readme(user, pins) {
+function readme(user, pins, v) {
   const name = (user.name || user.login).trim();
   const cards = pins
-    .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg" width="49%" alt="${esc(r.name)}"></a>`)
+    .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg?v=${v[`pin-${i + 1}.svg`]}" width="49%" alt="${esc(r.name)}"></a>`)
     .join('\n');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 <div align="center">
-  <img src="assets/header.svg" width="100%" alt="${esc(name)} (@${esc(user.login)}). ${esc(CONFIG.tagline)}">
+  <img src="assets/header.svg?v=${v['header.svg']}" width="100%" alt="${esc(name)} (@${esc(user.login)}). ${esc(CONFIG.tagline)}">
 </div>
 
 <div align="center">
@@ -263,54 +350,60 @@ ${cards}
 </div>
 
 <div align="center">
-  <img src="assets/contributions.svg" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
+  <img src="assets/contributions.svg?v=${v['contributions.svg']}" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
 </div>
 `;
 }
 
-const user = await fetchData();
-const repos = user.repositories.nodes;
-const candidates = repos.filter((r) => !r.isPrivate && r.name !== user.login);
+const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
+const owned = allRepos.filter((r) => r.owner.login === user.login);
+const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login);
 const pins = (
   CONFIG.pinned.length
     ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
     : candidates.filter((r) => !r.isFork)
 ).slice(0, 4);
-const languages = new Set(repos.filter((r) => !r.isFork).map((r) => mainLanguage(r)?.name).filter(Boolean));
 const calendar = user.contributionsCollection.contributionCalendar;
 
-// Totals that include private repositories need a token that can see them. The default
-// Actions token cannot, so those totals are cached in assets/stats.json whenever a run
-// has full access, and reused on public-only runs instead of dropping to public counts.
+// Counting private repositories needs a token that can see them. The default Actions
+// token cannot, so the full figures are cached in assets/stats.json whenever a run has
+// that access, and reused on public-only runs instead of dropping to public counts.
 const out = join(root, 'assets');
 await mkdir(out, { recursive: true });
 const cachePath = join(out, 'stats.json');
-let totals = {
-  repositories: user.repositories.totalCount,
-  pullRequests: user.pullRequests.totalCount,
-  languages: languages.size,
-};
-if (repos.some((r) => r.isPrivate)) {
+let totals = { repositories: owned.length, ...analyse(allRepos) };
+if (allRepos.some((r) => r.isPrivate)) {
   await writeFile(cachePath, JSON.stringify(totals, null, 2) + '\n');
 } else {
   try {
     const cached = JSON.parse(await readFile(cachePath, 'utf8'));
-    for (const key of Object.keys(totals)) totals[key] = Math.max(totals[key], cached[key] ?? 0);
-    console.log('Public-only token: reusing cached private-inclusive totals from assets/stats.json.');
+    if (cached.repositories >= totals.repositories && Array.isArray(cached.stacks)) totals = cached;
+    console.log('Public-only token: reusing the private-inclusive figures cached in assets/stats.json.');
   } catch {
-    console.log('Public-only token and no assets/stats.json cache: totals cover public repositories only.');
+    console.log('Public-only token and no assets/stats.json cache: figures cover public repositories only.');
   }
 }
 
 const stats = [
   { label: 'Repositories', value: totals.repositories, icon: 'repo', color: '#8b7cf6' },
-  { label: 'Pull requests', value: totals.pullRequests, icon: 'pr', color: '#ec5f9c' },
-  { label: 'Contributions', value: calendar.totalContributions, icon: 'grid', color: '#38b6e8' },
-  { label: 'Languages', value: totals.languages, icon: 'code', color: '#34c796' },
+  { label: 'Contributions', value: calendar.totalContributions, icon: 'grid', color: '#ec5f9c' },
+  { label: 'Languages', value: totals.languages.length, icon: 'code', color: '#38b6e8' },
+  { label: 'Stacks', value: totals.stacks.length, icon: 'stack', color: '#34c796' },
 ];
 
-await writeFile(join(out, 'header.svg'), headerSvg(user, stats, await fetchAvatar(user.avatarUrl)));
-await writeFile(join(out, 'contributions.svg'), heatmapSvg(calendar));
-await Promise.all(pins.map((r, i) => writeFile(join(out, `pin-${i + 1}.svg`), pinSvg(r))));
-await writeFile(join(root, 'README.md'), readme(user, pins));
-console.log(`Wrote header, contributions, ${pins.length} pinned cards and README.md for @${user.login}.`);
+const files = {
+  'header.svg': headerSvg(user, stats, totals.stacks, await fetchAvatar(user.avatarUrl)),
+  'contributions.svg': heatmapSvg(calendar),
+};
+pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
+for (const name of await readdir(out)) if (/^pin-\d+\.svg$/.test(name) && !files[name]) await rm(join(out, name));
+const versions = {};
+for (const [name, content] of Object.entries(files)) {
+  await writeFile(join(out, name), content);
+  versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
+}
+await writeFile(join(root, 'README.md'), readme(user, pins, versions));
+console.log(
+  `Wrote README.md and ${Object.keys(files).length} cards for @${user.login}: ${totals.repositories} repositories, ` +
+    `${totals.languages.length} languages, ${totals.stacks.length} stacks.`,
+);

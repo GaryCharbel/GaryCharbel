@@ -1,5 +1,42 @@
 {
   "repositories": 54,
-  "pullRequests": 216,
-  "languages": 10
+  "languages": [
+    "Batchfile",
+    "C#",
+    "CSS",
+    "Dart",
+    "Dockerfile",
+    "HTML",
+    "Inno Setup",
+    "Java",
+    "JavaScript",
+    "Liquid",
+    "PLpgSQL",
+    "PowerShell",
+    "Python",
+    "Rust",
+    "Shell",
+    "Svelte",
+    "TeX",
+    "TypeScript"
+  ],
+  "stacks": [
+    "Flutter",
+    "Node.js",
+    "PostgreSQL",
+    "Supabase",
+    "React",
+    "Vite",
+    ".NET",
+    "Firebase",
+    "Tailwind CSS",
+    "Discord.js",
+    "Docker",
+    "Next.js",
+    "Tauri",
+    "Shopify",
+    "MySQL",
+    "SvelteKit",
+    "Spring Boot"
+  ]
 }
