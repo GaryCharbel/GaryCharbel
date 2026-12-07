@@ -2,7 +2,7 @@
 // Usage: GH_TOKEN=<token> node scripts/generate.mjs
 // No dependencies. Edit the CONFIG block to change copy, skills or pinned repos.
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -280,15 +280,37 @@ const pins = (
 ).slice(0, 4);
 const languages = new Set(repos.filter((r) => !r.isFork).map((r) => mainLanguage(r)?.name).filter(Boolean));
 const calendar = user.contributionsCollection.contributionCalendar;
-const stats = [
-  { label: 'Repositories', value: user.repositories.totalCount, icon: 'repo', color: '#8b7cf6' },
-  { label: 'Pull requests', value: user.pullRequests.totalCount, icon: 'pr', color: '#ec5f9c' },
-  { label: 'Contributions', value: calendar.totalContributions, icon: 'grid', color: '#38b6e8' },
-  { label: 'Languages', value: languages.size, icon: 'code', color: '#34c796' },
-];
 
+// Totals that include private repositories need a token that can see them. The default
+// Actions token cannot, so those totals are cached in assets/stats.json whenever a run
+// has full access, and reused on public-only runs instead of dropping to public counts.
 const out = join(root, 'assets');
 await mkdir(out, { recursive: true });
+const cachePath = join(out, 'stats.json');
+let totals = {
+  repositories: user.repositories.totalCount,
+  pullRequests: user.pullRequests.totalCount,
+  languages: languages.size,
+};
+if (repos.some((r) => r.isPrivate)) {
+  await writeFile(cachePath, JSON.stringify(totals, null, 2) + '\n');
+} else {
+  try {
+    const cached = JSON.parse(await readFile(cachePath, 'utf8'));
+    for (const key of Object.keys(totals)) totals[key] = Math.max(totals[key], cached[key] ?? 0);
+    console.log('Public-only token: reusing cached private-inclusive totals from assets/stats.json.');
+  } catch {
+    console.log('Public-only token and no assets/stats.json cache: totals cover public repositories only.');
+  }
+}
+
+const stats = [
+  { label: 'Repositories', value: totals.repositories, icon: 'repo', color: '#8b7cf6' },
+  { label: 'Pull requests', value: totals.pullRequests, icon: 'pr', color: '#ec5f9c' },
+  { label: 'Contributions', value: calendar.totalContributions, icon: 'grid', color: '#38b6e8' },
+  { label: 'Languages', value: totals.languages, icon: 'code', color: '#34c796' },
+];
+
 await writeFile(join(out, 'header.svg'), headerSvg(user, stats, await fetchAvatar(user.avatarUrl)));
 await writeFile(join(out, 'contributions.svg'), heatmapSvg(calendar));
 await Promise.all(pins.map((r, i) => writeFile(join(out, `pin-${i + 1}.svg`), pinSvg(r))));
