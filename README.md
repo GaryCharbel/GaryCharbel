@@ -5,15 +5,15 @@
 
 
 <div align="center">
-  <a href="https://github.com/GaryCharbel/rainmeter-widget"><img src="assets/showcase-mascot-clock.svg?v=ac68092d" width="100%" alt="Mascot Clock: A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer."></a>
+  <a href="https://github.com/GaryCharbel/rainmeter-widget"><img src="assets/showcase-mascot-clock.svg?v=974796de" width="100%" alt="Mascot Clock: A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer."></a>
 </div>
 
 <p align="center"><sub>Pick the clock's mood. Each button opens an issue: press <b>Submit</b> and the card above recolours in about a minute.</sub></p>
 <p align="center">
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20violet&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-violet.svg?v=b189e0c6" height="36" alt="Vote Violet"></a>
-  <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20red&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-red.svg?v=52cd88d0" height="36" alt="Vote Red"></a>
+  <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20red&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-red.svg?v=24ae2fa2" height="36" alt="Vote Red"></a>
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20cyan&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-cyan.svg?v=84d20e84" height="36" alt="Vote Cyan"></a>
-  <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20gold&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-gold.svg?v=c4f438db" height="36" alt="Vote Gold"></a>
+  <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20gold&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-gold.svg?v=5e5d188e" height="36" alt="Vote Gold"></a>
 </p>
 
 <div align="center">
