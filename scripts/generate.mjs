@@ -29,13 +29,27 @@ const CONFIG = {
       repo: 'rainmeter-widget',
       kicker: 'ON MY DESKTOP',
       title: 'Mascot Clock',
-      blurb: 'A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer.',
-      tags: ['Rainmeter', 'Python', 'Spotify', 'AudioLevel'],
-      preview: 'assets/showcase/mascot-clock.gif',
+      blurb: 'Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.',
+      tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel', 'v1.3'],
+      preview: 'assets/showcase/mascot-clock-live.gif', // framed by scripts/frame_gif.py
       previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
       still: 'assets/showcase/mascot-clock-desktop.png',
       stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
       stillCaption: 'See it on my vertical monitor',
+      // Optional fold-out listing recent features, with one screenshot.
+      whatsNew: {
+        summary: "What's new in v1.3",
+        image: 'assets/showcase/mascot-clock-controls.png',
+        imageAlt: 'Two now-playing cards with previous, play-pause and next buttons and a progress bar',
+        points: [
+          'Previous, play/pause and next buttons on every now-playing card; click the cover to toggle, scroll to skip',
+          'A progress bar with elapsed and total time that glides smoothly (hidden for live streams)',
+          'Visualizer blocks tinted from the current cover art, with the red peak kept',
+          'A pixel settings panel: lock, 12/24-hour, now playing, visualizer and cover tint',
+          'One-click setup: the bridge installs its own packages and explains any error',
+          'The card hides itself if the bridge stops, instead of showing a finished track',
+        ],
+      },
       mood: true,
     },
   ],
@@ -252,13 +266,17 @@ function headerSvg(user, stats, stacks, avatar) {
   const tiles = stats
     .map((s, i) => {
       const x = pad + i * (tw + gap);
-      return `<rect x="${x}" y="${ty}" width="${tw}" height="68" rx="14" fill="${C.card}"/>
+      return `<g class="rise" style="animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><rect x="${x}" y="${ty}" width="${tw}" height="68" rx="14" fill="${C.card}"/>
 ${icon(s.icon, x + 14, ty + 14, 40, s.color)}
 <text x="${x + 66}" y="${ty + 29}" font-size="12" fill="${C.muted}">${esc(s.label)}</text>
-<text x="${x + 66}" y="${ty + 54}" font-size="21" font-weight="700" fill="${C.text}">${esc(fmt(s.value))}</text>`;
+<text x="${x + 66}" y="${ty + 54}" font-size="21" font-weight="700" fill="${C.text}">${esc(fmt(s.value))}</text></g>`;
     })
     .join('\n');
   const name = (user.name || user.login).trim();
+  // Generous width of the 14px tagline plus caret: the reveal only needs to end past the text,
+  // and the caret is part of the text, so it lands right after the last letter in any font.
+  const typeW = Math.round(CONFIG.tagline.length * 8 + 24);
+  const typeDur = Math.max(0.8, CONFIG.tagline.length * 0.045).toFixed(2);
   return svg(
     W,
     ty + 68 + 32,
@@ -266,7 +284,15 @@ ${icon(s.icon, x + 14, ty + 14, 40, s.color)}
     `${picture}
 <text x="${tx}" y="68" font-size="30" font-weight="700" fill="${C.text}">${esc(name)}</text>
 <text x="${tx}" y="92" font-size="14" font-weight="600" fill="${C.accent}">@${esc(user.login)}</text>
-<text x="${tx}" y="115" font-size="14" fill="${C.muted}">${esc(CONFIG.tagline)}</text>
+<clipPath id="type"><rect x="${tx - 2}" y="98" height="24" width="0"><animate attributeName="width" from="0" to="${typeW + 4}" begin="0.3s" dur="${typeDur}s" fill="freeze"/></rect></clipPath>
+<text x="${tx}" y="115" font-size="14" fill="${C.muted}" clip-path="url(#type)">${esc(CONFIG.tagline)}<tspan class="caret" fill="${C.accent}" font-weight="700"> |</tspan></text>
+<style>
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.caret{animation:blink 1s steps(1,end) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rise,.caret{animation:none}}
+</style>
 ${chips}${tiles}`,
   );
 }
@@ -362,7 +388,11 @@ function showcaseSvg(sc, pal, mood) {
     w,
     h,
     `${sc.title}: ${sc.blurb}`,
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.g[0]}"/><stop offset="1" stop-color="${pal.g[1]}"/></linearGradient></defs>
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.g[0]}"/><stop offset="1" stop-color="${pal.g[1]}"/></linearGradient>
+<radialGradient id="glow" cx="${x0 + (levels.length * (block + gap)) / 2}" cy="${base - 30}" r="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${pal.accent}" stop-opacity="0"/></radialGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".05"/><stop offset=".75" stop-color="${pal.accent}" stop-opacity=".35"/><stop offset="1" stop-color="${pal.accent}" stop-opacity=".7"/></linearGradient></defs>
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17.5" fill="url(#glow)"/>
+<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="18" fill="none" stroke="url(#edge)"/>
 ${icon('clock', 22, 24, 44, 'url(#g)')}
 <text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${pal.accent}">${esc(sc.kicker)}${mood ? `  ·  MOOD: ${esc(MOODS[mood.current].label.toUpperCase())}` : ''}</text>
 <text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
@@ -382,7 +412,9 @@ function moodChipSvg(key, count, active) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Vote ${esc(m.label)}: ${votes}" font-family="${FONT}">
 <title>Vote ${esc(m.label)}: ${votes}</title>
 <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="${C.panel}" stroke="${active ? m.accent : C.border}" stroke-width="${active ? 2 : 1}"/>
-<circle cx="20" cy="18" r="6" fill="${m.shades[2]}"/>
+${active ? `<rect class="pulse" x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="${m.accent}" fill-opacity=".12" stroke="${m.accent}" stroke-width="2"/>
+<style>.pulse{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:.15}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.pulse{animation:none}}</style>` : ''}
+<rect x="14" y="12" width="12" height="12" rx="2" fill="${m.shades[2]}"/><rect x="14" y="12" width="6" height="6" rx="1" fill="${m.shades[3]}" opacity=".7"/>
 <text x="34" y="22.5" font-size="13" font-weight="650" fill="${C.text}">${esc(m.label)}</text>
 <text x="${w - 14}" y="22.5" font-size="11.5" fill="${C.muted}" text-anchor="end">${votes}</text>
 </svg>
@@ -471,7 +503,19 @@ ${vote}
   <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
 </div>
 
-<details>
+${
+  sc.whatsNew
+    ? `<details>
+<summary><b>${esc(sc.whatsNew.summary)}</b></summary>
+<br>
+<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>
+
+${sc.whatsNew.points.map((pt) => `- ${esc(pt)}`).join('\n')}
+</details>
+
+`
+    : ''
+}<details>
 <summary><b>${esc(sc.stillCaption)}</b></summary>
 <br>
 <p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
