@@ -1,4 +1,8 @@
 {
-  "voters": {},
-  "recent": []
+  "voters": {
+    "GaryCharbel": "red"
+  },
+  "recent": [
+    "GaryCharbel"
+  ]
 }
