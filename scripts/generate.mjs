@@ -29,13 +29,27 @@ const CONFIG = {
       repo: 'rainmeter-widget',
       kicker: 'ON MY DESKTOP',
       title: 'Mascot Clock',
-      blurb: 'A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer.',
-      tags: ['Rainmeter', 'Python', 'Spotify', 'AudioLevel'],
+      blurb: 'Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.',
+      tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel', 'v1.3'],
       preview: 'assets/showcase/mascot-clock-live.gif', // framed by scripts/frame_gif.py
       previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
       still: 'assets/showcase/mascot-clock-desktop.png',
       stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
       stillCaption: 'See it on my vertical monitor',
+      // Optional fold-out listing recent features, with one screenshot.
+      whatsNew: {
+        summary: "What's new in v1.3",
+        image: 'assets/showcase/mascot-clock-controls.png',
+        imageAlt: 'Two now-playing cards with previous, play-pause and next buttons and a progress bar',
+        points: [
+          'Previous, play/pause and next buttons on every now-playing card; click the cover to toggle, scroll to skip',
+          'A progress bar with elapsed and total time that glides smoothly (hidden for live streams)',
+          'Visualizer blocks tinted from the current cover art, with the red peak kept',
+          'A pixel settings panel: lock, 12/24-hour, now playing, visualizer and cover tint',
+          'One-click setup: the bridge installs its own packages and explains any error',
+          'The card hides itself if the bridge stops, instead of showing a finished track',
+        ],
+      },
       mood: true,
     },
   ],
@@ -489,7 +503,19 @@ ${vote}
   <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
 </div>
 
-<details>
+${
+  sc.whatsNew
+    ? `<details>
+<summary><b>${esc(sc.whatsNew.summary)}</b></summary>
+<br>
+<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>
+
+${sc.whatsNew.points.map((pt) => `- ${esc(pt)}`).join('\n')}
+</details>
+
+`
+    : ''
+}<details>
 <summary><b>${esc(sc.stillCaption)}</b></summary>
 <br>
 <p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
