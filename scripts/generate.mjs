@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MOODS, loadVotes, tally } from './moods.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
@@ -14,25 +15,30 @@ const CONFIG = {
   // Repo names to pin, in order. Empty = the 4 most recently pushed public, non-fork repos.
   pinned: [],
   // Public repos never shown as pinned cards.
-  hidden: ['BookVoyage'],
+  hidden: ['BookVoyage', 'shopify-connect'],
   // Used only when a repo has no description on GitHub.
   descriptions: {
     'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
   },
-  // A featured project shown under the pinned repos: a title card, a live preview and a
-  // fold-out screenshot. The images live in assets/showcase. Set to null to hide it.
-  showcase: {
-    repo: 'rainmeter-widget',
-    kicker: 'ON MY DESKTOP',
-    title: 'Mascot Clock',
-    blurb: 'A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer.',
-    tags: ['Rainmeter', 'Python', 'Spotify', 'AudioLevel'],
-    preview: 'assets/showcase/mascot-clock.gif',
-    previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
-    still: 'assets/showcase/mascot-clock-desktop.png',
-    stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
-    stillCaption: 'See it on my vertical monitor',
-  },
+  // Featured projects, shown in order under the pinned repos: a title card, a live preview and
+  // a fold-out screenshot. Images live in assets/showcase. Add an entry to feature another
+  // project; slug names its card file. mood: true adds the visitor colour vote (scripts/moods.mjs).
+  showcases: [
+    {
+      slug: 'mascot-clock',
+      repo: 'rainmeter-widget',
+      kicker: 'ON MY DESKTOP',
+      title: 'Mascot Clock',
+      blurb: 'A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer.',
+      tags: ['Rainmeter', 'Python', 'Spotify', 'AudioLevel'],
+      preview: 'assets/showcase/mascot-clock.gif',
+      previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
+      still: 'assets/showcase/mascot-clock-desktop.png',
+      stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
+      stillCaption: 'See it on my vertical monitor',
+      mood: true,
+    },
+  ],
 };
 
 const C = {
@@ -303,7 +309,8 @@ ${footer}`,
 }
 
 // Title card for the featured project, with a pixel equalizer that echoes the widget.
-function showcaseSvg(sc) {
+// pal: the colours of the winning mood (scripts/moods.mjs). mood: that mood's tally, or null.
+function showcaseSvg(sc, pal, mood) {
   const w = W;
   const h = 132;
   const levels = [3, 5, 4, 7, 9, 6, 8, 10, 7, 5, 8, 9, 6, 4, 6, 3];
@@ -318,7 +325,7 @@ function showcaseSvg(sc) {
   levels.forEach((n, i) => {
     const keep = Math.max(2, Math.ceil(n * 0.45));
     for (let k = 0; k < n; k++) {
-      const shade = C.heat[Math.min(4, 1 + Math.floor((k / 10) * 4))];
+      const shade = pal.shades[Math.min(3, Math.floor((k / 10) * 4))];
       const anim =
         k < keep
           ? ''
@@ -355,15 +362,31 @@ function showcaseSvg(sc) {
     w,
     h,
     `${sc.title}: ${sc.blurb}`,
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#7c4ddb"/></linearGradient></defs>
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.g[0]}"/><stop offset="1" stop-color="${pal.g[1]}"/></linearGradient></defs>
 ${icon('clock', 22, 24, 44, 'url(#g)')}
-<text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${C.accent}">${esc(sc.kicker)}</text>
+<text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${pal.accent}">${esc(sc.kicker)}${mood ? `  ·  MOOD: ${esc(MOODS[mood.current].label.toUpperCase())}` : ''}</text>
 <text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
 <text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(wrap(sc.blurb, 88, 1)[0] || '')}</text>
 ${motion}
 ${chips}
 ${bars}`,
   );
+}
+
+// A vote button for one mood: colour dot, name and vote count. The winning mood is outlined.
+function moodChipSvg(key, count, active) {
+  const m = MOODS[key];
+  const w = 132;
+  const h = 36;
+  const votes = `${count} vote${count === 1 ? '' : 's'}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Vote ${esc(m.label)}: ${votes}" font-family="${FONT}">
+<title>Vote ${esc(m.label)}: ${votes}</title>
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="${C.panel}" stroke="${active ? m.accent : C.border}" stroke-width="${active ? 2 : 1}"/>
+<circle cx="20" cy="18" r="6" fill="${m.shades[2]}"/>
+<text x="34" y="22.5" font-size="13" font-weight="650" fill="${C.text}">${esc(m.label)}</text>
+<text x="${w - 14}" y="22.5" font-size="11.5" fill="${C.muted}" text-anchor="end">${votes}</text>
+</svg>
+`;
 }
 
 function heatmapSvg(calendar) {
@@ -422,17 +445,30 @@ ${legend}`,
   );
 }
 
-function readme(user, pins, v) {
-  const name = (user.name || user.login).trim();
-  const sc = CONFIG.showcase;
-  const showcase = sc
-    ? `
-<div align="center">
-  <a href="https://github.com/${CONFIG.login}/${sc.repo}"><img src="assets/showcase.svg?v=${v['showcase.svg']}" width="100%" alt="${esc(sc.title)}: ${esc(sc.blurb)}"></a>
-</div>
+function voteUrl(key) {
+  const body = 'Press Submit to vote. The card on the profile recolours in about a minute.';
+  return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mood: ${key}`)}&body=${encodeURIComponent(body)}`;
+}
 
+function showcaseBlock(sc, v, mood) {
+  const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
+  const vote = mood
+    ? `
+<p align="center"><sub>Pick the clock's mood. Each button opens an issue: press <b>Submit</b> and the card above recolours in about a minute.</sub></p>
+<p align="center">
+${Object.keys(MOODS)
+  .map((k) => `  <a href="${voteUrl(k)}"><img src="assets/mood-${k}.svg?v=${v[`mood-${k}.svg`]}" height="36" alt="Vote ${esc(MOODS[k].label)}"></a>`)
+  .join('\n')}
+</p>
+${mood.recent.length ? `<p align="center"><sub>Latest votes: ${mood.recent.map((l) => `@${esc(l)}`).join(' · ')}</sub></p>\n` : ''}`
+    : '';
+  return `
 <div align="center">
-  <a href="https://github.com/${CONFIG.login}/${sc.repo}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
+  <a href="${link}"><img src="assets/showcase-${sc.slug}.svg?v=${v[`showcase-${sc.slug}.svg`]}" width="100%" alt="${esc(sc.title)}: ${esc(sc.blurb)}"></a>
+</div>
+${vote}
+<div align="center">
+  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
 </div>
 
 <details>
@@ -440,8 +476,12 @@ function readme(user, pins, v) {
 <br>
 <p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
 </details>
-`
-    : '';
+`;
+}
+
+function readme(user, pins, v, mood) {
+  const name = (user.name || user.login).trim();
+  const showcase = (CONFIG.showcases || []).map((sc) => showcaseBlock(sc, v, sc.mood ? mood : null)).join('');
   const cards = pins
     .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg?v=${v[`pin-${i + 1}.svg`]}" width="49%" alt="${esc(r.name)}"></a>`)
     .join('\n');
@@ -450,10 +490,7 @@ function readme(user, pins, v) {
   <img src="assets/header.svg?v=${v['header.svg']}" width="100%" alt="${esc(name)} (@${esc(user.login)}). ${esc(CONFIG.tagline)}">
 </div>
 
-<div align="center">
-${cards}
-</div>
-${showcase}
+${cards ? `<div align="center">\n${cards}\n</div>\n` : ''}${showcase}
 <div align="center">
   <img src="assets/contributions.svg?v=${v['contributions.svg']}" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
 </div>
@@ -462,7 +499,7 @@ ${showcase}
 
 const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
 const owned = allRepos.filter((r) => r.owner.login === user.login);
-const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo && !(CONFIG.hidden || []).includes(r.name));
+const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && !(CONFIG.showcases || []).some((sc) => sc.repo === r.name) && !(CONFIG.hidden || []).includes(r.name));
 const pins = (
   CONFIG.pinned.length
     ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
@@ -501,14 +538,23 @@ const files = {
   'contributions.svg': heatmapSvg(calendar),
 };
 pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
-if (CONFIG.showcase) files['showcase.svg'] = showcaseSvg(CONFIG.showcase);
-for (const name of await readdir(out)) if (/^pin-\d+\.svg$/.test(name) && !files[name]) await rm(join(out, name));
+const votes = await loadVotes(join(out, 'mood.json'));
+const mood = { ...tally(votes), recent: votes.recent };
+for (const sc of CONFIG.showcases || []) {
+  const pal = sc.mood ? MOODS[mood.current] : MOODS.violet;
+  files[`showcase-${sc.slug}.svg`] = showcaseSvg(sc, pal, sc.mood ? mood : null);
+}
+if ((CONFIG.showcases || []).some((sc) => sc.mood))
+  for (const k of Object.keys(MOODS)) files[`mood-${k}.svg`] = moodChipSvg(k, mood.counts[k], k === mood.current);
+// Remove generated cards that are no longer produced (unpinned repos, dropped showcases).
+for (const name of await readdir(out))
+  if (/^(pin-\d+|showcase(-[\w-]+)?|mood-[a-z]+)\.svg$/.test(name) && !files[name]) await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
   versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
 }
-await writeFile(join(root, 'README.md'), readme(user, pins, versions));
+await writeFile(join(root, 'README.md'), readme(user, pins, versions, mood));
 console.log(
   `Wrote README.md and ${Object.keys(files).length} cards for @${user.login}: ${totals.repositories} repositories, ` +
     `${totals.languages.length} languages, ${totals.stacks.length} stacks.`,
