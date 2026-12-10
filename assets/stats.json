@@ -2,7 +2,10 @@
   "repositories": 57,
   "languages": [
     "Batchfile",
+    "C",
     "C#",
+    "C++",
+    "CMake",
     "CSS",
     "Dart",
     "Dockerfile",
@@ -17,6 +20,7 @@
     "Rust",
     "Shell",
     "Svelte",
+    "Swift",
     "TeX",
     "TypeScript"
   ],

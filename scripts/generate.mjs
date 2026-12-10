@@ -13,6 +13,8 @@ const CONFIG = {
   tagline: 'Full Stack Software Engineer',
   // Repo names to pin, in order. Empty = the 4 most recently pushed public, non-fork repos.
   pinned: [],
+  // Public repos never shown as pinned cards.
+  hidden: ['BookVoyage'],
   // Used only when a repo has no description on GitHub.
   descriptions: {
     'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
@@ -431,7 +433,7 @@ ${showcase}
 
 const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
 const owned = allRepos.filter((r) => r.owner.login === user.login);
-const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo);
+const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo && !CONFIG.hidden.includes(r.name));
 const pins = (
   CONFIG.pinned.length
     ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
