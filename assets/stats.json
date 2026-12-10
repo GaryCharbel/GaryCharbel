@@ -1,5 +1,5 @@
 {
-  "repositories": 54,
+  "repositories": 57,
   "languages": [
     "Batchfile",
     "C#",
@@ -28,11 +28,11 @@
     "React",
     "Vite",
     ".NET",
-    "Firebase",
     "Tailwind CSS",
+    "Firebase",
     "Discord.js",
-    "Docker",
     "Next.js",
+    "Docker",
     "Tauri",
     "Shopify",
     "MySQL",

@@ -17,6 +17,20 @@ const CONFIG = {
   descriptions: {
     'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
   },
+  // A featured project shown under the pinned repos: a title card, a live preview and a
+  // fold-out screenshot. The images live in assets/showcase. Set to null to hide it.
+  showcase: {
+    repo: 'rainmeter-widget',
+    kicker: 'ON MY DESKTOP',
+    title: 'Mascot Clock',
+    blurb: 'A pixel-type Rainmeter clock with Spotify now-playing and a live audio visualizer.',
+    tags: ['Rainmeter', 'Python', 'Spotify', 'AudioLevel'],
+    preview: 'assets/showcase/mascot-clock.gif',
+    previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
+    still: 'assets/showcase/mascot-clock-desktop.png',
+    stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
+    stillCaption: 'See it on my vertical monitor',
+  },
 };
 
 const C = {
@@ -183,6 +197,7 @@ const ICONS = {
   stack: `<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>`,
   grid: `<rect x="5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1.2"/>`,
   code: `<path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/>`,
+  clock: `<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>`,
 };
 const icon = (name, x, y, size, fill) =>
   `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.27}" fill="${fill}"/>
@@ -285,6 +300,47 @@ ${footer}`,
   );
 }
 
+// Title card for the featured project, with a pixel equalizer that echoes the widget.
+function showcaseSvg(sc) {
+  const w = W;
+  const h = 132;
+  const levels = [3, 5, 4, 7, 9, 6, 8, 10, 7, 5, 8, 9, 6, 4, 6, 3];
+  const block = 6;
+  const gap = 3;
+  const x0 = w - 24 - levels.length * (block + gap) + gap;
+  const base = 114;
+  let bars = '';
+  levels.forEach((n, i) => {
+    for (let k = 0; k < n; k++) {
+      const shade = C.heat[Math.min(4, 1 + Math.floor((k / 10) * 4))];
+      bars += `<rect x="${x0 + i * (block + gap)}" y="${base - (k + 1) * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="${shade}"/>`;
+    }
+  });
+  bars += `<rect x="${x0 + 7 * (block + gap)}" y="${base - 11 * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="#ff3b3b"/>`;
+  let tx = 80;
+  const chips = sc.tags
+    .map((t) => {
+      const cw = Math.round(t.length * 6.9 + 20);
+      const chip = `<rect x="${tx}" y="92" width="${cw}" height="22" rx="11" fill="${C.card}" stroke="${C.border}"/>
+<text x="${tx + cw / 2}" y="107" font-size="11.5" fill="${C.muted}" text-anchor="middle">${esc(t)}</text>`;
+      tx += cw + 8;
+      return chip;
+    })
+    .join('\n');
+  return svg(
+    w,
+    h,
+    `${sc.title}: ${sc.blurb}`,
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#7c4ddb"/></linearGradient></defs>
+${icon('clock', 22, 24, 44, 'url(#g)')}
+<text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${C.accent}">${esc(sc.kicker)}</text>
+<text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
+<text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(sc.blurb)}</text>
+${chips}
+${bars}`,
+  );
+}
+
 function heatmapSvg(calendar) {
   const pad = 24;
   const cell = 12;
@@ -337,6 +393,24 @@ ${legend}`,
 
 function readme(user, pins, v) {
   const name = (user.name || user.login).trim();
+  const sc = CONFIG.showcase;
+  const showcase = sc
+    ? `
+<div align="center">
+  <a href="https://github.com/${CONFIG.login}/${sc.repo}"><img src="assets/showcase.svg?v=${v['showcase.svg']}" width="100%" alt="${esc(sc.title)}: ${esc(sc.blurb)}"></a>
+</div>
+
+<div align="center">
+  <a href="https://github.com/${CONFIG.login}/${sc.repo}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
+</div>
+
+<details>
+<summary><b>${esc(sc.stillCaption)}</b></summary>
+<br>
+<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
+</details>
+`
+    : '';
   const cards = pins
     .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg?v=${v[`pin-${i + 1}.svg`]}" width="49%" alt="${esc(r.name)}"></a>`)
     .join('\n');
@@ -348,7 +422,7 @@ function readme(user, pins, v) {
 <div align="center">
 ${cards}
 </div>
-
+${showcase}
 <div align="center">
   <img src="assets/contributions.svg?v=${v['contributions.svg']}" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
 </div>
@@ -357,7 +431,7 @@ ${cards}
 
 const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
 const owned = allRepos.filter((r) => r.owner.login === user.login);
-const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login);
+const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo);
 const pins = (
   CONFIG.pinned.length
     ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
@@ -396,6 +470,7 @@ const files = {
   'contributions.svg': heatmapSvg(calendar),
 };
 pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
+if (CONFIG.showcase) files['showcase.svg'] = showcaseSvg(CONFIG.showcase);
 for (const name of await readdir(out)) if (/^pin-\d+\.svg$/.test(name) && !files[name]) await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
