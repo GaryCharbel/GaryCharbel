@@ -311,18 +311,40 @@ function showcaseSvg(sc) {
   const gap = 3;
   const x0 = w - 24 - levels.length * (block + gap) + gap;
   const base = 114;
+  // Each column's upper blocks fade out and back in on a staggered beat, so the bars appear to
+  // rise and fall like the real visualizer. The red peak blinks once a second, like the seconds.
+  const beats = [0.9, 1.1, 0.8, 1.3, 1, 1.2, 0.85, 1.15];
   let bars = '';
   levels.forEach((n, i) => {
+    const keep = Math.max(2, Math.ceil(n * 0.45));
     for (let k = 0; k < n; k++) {
       const shade = C.heat[Math.min(4, 1 + Math.floor((k / 10) * 4))];
-      bars += `<rect x="${x0 + i * (block + gap)}" y="${base - (k + 1) * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="${shade}"/>`;
+      const anim =
+        k < keep
+          ? ''
+          : ` class="eq" style="animation-duration:${beats[i % beats.length]}s;animation-delay:-${((i * 0.17 + (k - keep) * 0.06) % 1).toFixed(2)}s"`;
+      bars += `<rect x="${x0 + i * (block + gap)}" y="${base - (k + 1) * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="${shade}"${anim}/>`;
     }
   });
-  bars += `<rect x="${x0 + 7 * (block + gap)}" y="${base - 11 * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="#ff3b3b"/>`;
+  bars += `<rect class="peak" x="${x0 + 7 * (block + gap)}" y="${base - 11 * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="#ff3b3b"/>`;
+  const motion = `<style>
+.eq{animation-name:eq;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
+@keyframes eq{0%{opacity:1}40%{opacity:.12}70%{opacity:1}}
+.peak{animation:peak 1s steps(1,end) infinite}
+@keyframes peak{0%{opacity:1}50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.eq,.peak{animation:none}}
+</style>`;
   let tx = 80;
   const chips = sc.tags
-    .map((t) => {
+    .filter((t) => {
       const cw = Math.round(t.length * 6.9 + 20);
+      const fits = tx + cw <= x0 - 24;
+      if (fits) tx += cw + 8;
+      return fits;
+    })
+    .map((t, i) => {
+      const cw = Math.round(t.length * 6.9 + 20);
+      if (i === 0) tx = 80;
       const chip = `<rect x="${tx}" y="92" width="${cw}" height="22" rx="11" fill="${C.card}" stroke="${C.border}"/>
 <text x="${tx + cw / 2}" y="107" font-size="11.5" fill="${C.muted}" text-anchor="middle">${esc(t)}</text>`;
       tx += cw + 8;
@@ -337,7 +359,8 @@ function showcaseSvg(sc) {
 ${icon('clock', 22, 24, 44, 'url(#g)')}
 <text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${C.accent}">${esc(sc.kicker)}</text>
 <text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
-<text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(sc.blurb)}</text>
+<text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(wrap(sc.blurb, 88, 1)[0] || '')}</text>
+${motion}
 ${chips}
 ${bars}`,
   );
@@ -371,7 +394,7 @@ function heatmapSvg(calendar) {
     }
     for (const day of week.contributionDays) {
       const dow = new Date(day.date + 'T00:00:00Z').getUTCDay();
-      cells += `<rect x="${x}" y="${gy + dow * step}" width="${cell}" height="${cell}" rx="3.5" fill="${C.heat[level(day.contributionCount)]}"/>`;
+      cells += `<rect class="d" style="animation-delay:${(wi * 0.018 + dow * 0.01).toFixed(3)}s" x="${x}" y="${gy + dow * step}" width="${cell}" height="${cell}" rx="3.5" fill="${C.heat[level(day.contributionCount)]}"/>`;
     }
   });
 
@@ -386,7 +409,13 @@ function heatmapSvg(calendar) {
     W,
     ly + cell + 24,
     `${total} contributions in the last year`,
-    `<text x="${pad + 4}" y="44" font-size="16" font-weight="650" fill="${C.text}">${total} <tspan fill="${C.muted}" font-weight="400">contributions in the last year</tspan></text>
+    `<style>
+.d{animation:pop .45s ease-out both}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.d{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.d{animation:none}}
+</style>
+<text x="${pad + 4}" y="44" font-size="16" font-weight="650" fill="${C.text}">${total} <tspan fill="${C.muted}" font-weight="400">contributions in the last year</tspan></text>
 ${months}
 ${cells}
 ${legend}`,
@@ -433,7 +462,7 @@ ${showcase}
 
 const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
 const owned = allRepos.filter((r) => r.owner.login === user.login);
-const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo && !CONFIG.hidden.includes(r.name));
+const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && r.name !== CONFIG.showcase?.repo && !(CONFIG.hidden || []).includes(r.name));
 const pins = (
   CONFIG.pinned.length
     ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
