@@ -460,7 +460,7 @@ ${Object.keys(MOODS)
   .map((k) => `  <a href="${voteUrl(k)}"><img src="assets/mood-${k}.svg?v=${v[`mood-${k}.svg`]}" height="36" alt="Vote ${esc(MOODS[k].label)}"></a>`)
   .join('\n')}
 </p>
-${mood.recent.length ? `<p align="center"><sub>Latest votes: ${mood.recent.map((l) => `@${esc(l)}`).join(' · ')}</sub></p>\n` : ''}`
+`
     : '';
   return `
 <div align="center">

@@ -15,7 +15,6 @@
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20cyan&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-cyan.svg?v=84d20e84" height="36" alt="Vote Cyan"></a>
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mood%3A%20gold&body=Press%20Submit%20to%20vote.%20The%20card%20on%20the%20profile%20recolours%20in%20about%20a%20minute."><img src="assets/mood-gold.svg?v=5e5d188e" height="36" alt="Vote Gold"></a>
 </p>
-<p align="center"><sub>Latest votes: @GaryCharbel</sub></p>
 
 <div align="center">
   <a href="https://github.com/GaryCharbel/rainmeter-widget"><img src="assets/showcase/mascot-clock.gif" width="100%" alt="Mascot Clock running: pixel clock, Spotify now playing and a live visualizer"></a>
@@ -28,5 +27,5 @@
 </details>
 
 <div align="center">
-  <img src="assets/contributions.svg?v=f8c2268c" width="100%" alt="2415 contributions in the last year">
+  <img src="assets/contributions.svg?v=4d5025ee" width="100%" alt="2415 contributions in the last year">
 </div>
