@@ -1,0 +1,58 @@
+name: Mood vote
+
+# A visitor opened a "mood: <colour>" issue from the profile README. Record the vote,
+# regenerate the cards, then thank them and close the issue.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+# Shares a queue with the daily refresh so two runs never push at once.
+concurrency:
+  group: profile-readme
+  cancel-in-progress: false
+
+jobs:
+  vote:
+    if: startsWith(github.event.issue.title, 'mood:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Record vote
+        id: vote
+        run: node scripts/vote.mjs
+      - name: Generate cards
+        if: steps.vote.outputs.result == 'ok'
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: node scripts/generate.mjs
+      - name: Commit changes
+        if: steps.vote.outputs.result == 'ok'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: record mood vote"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
+      - name: Reply and close
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number }}
+          RESULT: ${{ steps.vote.outputs.result }}
+          MOOD: ${{ steps.vote.outputs.mood }}
+        run: |
+          if [ "$RESULT" = "ok" ]; then
+            msg="Thanks for voting **$MOOD**! The card on the profile updates in about a minute."
+          else
+            msg="That title isn't one of the moods (violet, red, cyan, gold), so no vote was recorded."
+          fi
+          gh issue close "$NUMBER" -R "$GITHUB_REPOSITORY" --comment "$msg"

@@ -1,6 +1,7 @@
 {
   "repositories": 57,
   "languages": [
+    "Assembly",
     "Batchfile",
     "C",
     "C#",
