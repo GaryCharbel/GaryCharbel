@@ -53,5 +53,5 @@
 </details>
 
 <div align="center">
-  <img src="assets/contributions.svg?v=e8123479" width="100%" alt="2910 contributions in the last year">
+  <img src="assets/contributions.svg?v=6e25cc93" width="100%" alt="2910 contributions in the last year">
 </div>
