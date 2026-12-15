@@ -30,7 +30,8 @@ const CONFIG = {
       kicker: 'ON MY DESKTOP',
       title: 'Mascot Clock',
       blurb: 'Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.',
-      tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel', 'v1.4'],
+      tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel'],
+      // The latest release tag (e.g. v1.4.0) is added as the last chip automatically.
       preview: 'assets/showcase/mascot-clock-live.gif', // framed by scripts/frame_gif.py
       previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
       still: 'assets/showcase/mascot-clock-desktop.png',
@@ -66,6 +67,39 @@ const CONFIG = {
       },
       download: { label: 'Download the latest release', path: 'releases/latest' },
       mood: true,
+    },
+    {
+      slug: 'personal-os',
+      repo: 'personal-os',
+      kicker: 'OPEN SOURCE  ·  DESKTOP APP',
+      title: 'Personal OS',
+      blurb: 'A local-first desktop command center for tasks, calendar and reminders, in Flutter.',
+      tags: ['Flutter', 'Dart', 'SQLite', 'Riverpod'],
+      art: 'panes',
+      icon: 'panes',
+      palette: { shades: ['#1d3a73', '#2f5fb8', '#4d8dff', '#bcd4ff'], g: ['#8fb6ff', '#3d74e0'], accent: '#6ea2ff' },
+      preview: 'assets/showcase/personal-os-demo.webp', // docs/readme/demo.webp from the app repo
+      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, quick capture and the light theme',
+      previewCaption: 'The real app on sample data, recorded from its own widget tree with its page transitions.',
+      whatsNew: {
+        summary: 'What it does',
+        image: 'assets/showcase/personal-os-light.png',
+        imageAlt: 'Personal OS Overview in the light theme with a violet accent',
+        groups: [
+          {
+            points: [
+              'Overview and My Day: today\'s numbers, the schedule with a live "now" line, and a plan for the day in one click',
+              'Tasks as a list, a Kanban board, a calendar or a timeline, with subtasks, repeats, reminders and dependencies',
+              'Calendar with month, week, day and agenda views, repeating events and drag to reschedule',
+              'Quick capture from any app (Ctrl+Shift+Space): "tomorrow at 3 PM #design !!" becomes a dated, tagged, high-priority task',
+              'Native reminders with snooze that survive restarts',
+              'Local-first: one SQLite file, automatic backups, no account and no telemetry',
+              'Next: notes, habits, focus and JARVIS, an optional voice assistant',
+            ],
+          },
+        ],
+      },
+      download: { label: 'Download for Windows, macOS or Linux', path: 'releases/latest' },
     },
   ],
 };
@@ -125,7 +159,7 @@ async function fetchRepos() {
   const query = `query($login:String!,$after:String){user(login:$login){
     repositories(ownerAffiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER],first:40,after:$after,orderBy:{field:PUSHED_AT,direction:DESC}){
       pageInfo{hasNextPage endCursor}
-      nodes{name url isPrivate isFork description stargazerCount pushedAt owner{login}
+      nodes{name url isPrivate isFork description stargazerCount pushedAt owner{login} latestRelease{tagName}
         languages(first:15,orderBy:{field:SIZE,direction:DESC}){nodes{name color}}
         ${blob('pkg', 'package.json')} ${blob('pub', 'pubspec.yaml')} ${blob('pom', 'pom.xml')}
         ${blob('gradle', 'build.gradle')} ${blob('cargo', 'Cargo.toml')} ${blob('req', 'requirements.txt')}
@@ -235,6 +269,7 @@ const ICONS = {
   grid: `<rect x="5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1.2"/>`,
   code: `<path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/>`,
   clock: `<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>`,
+  panes: `<rect x="4.5" y="5" width="15" height="14" rx="2.5"/><path d="M9.5 5v14"/><path d="M12.5 9.5h4"/><path d="M12.5 13h4"/>`,
 };
 const icon = (name, x, y, size, fill) =>
   `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.27}" fill="${fill}"/>
@@ -351,9 +386,9 @@ ${footer}`,
 
 // Title card for the featured project, with a pixel equalizer that echoes the widget.
 // pal: the colours of the winning mood (scripts/moods.mjs). mood: that mood's tally, or null.
-function showcaseSvg(sc, pal, mood) {
-  const w = W;
-  const h = 132;
+// The equalizer from the Mascot Clock visualizer. Returns where the art starts (x0), the glow
+// centre and the markup.
+function equalizerArt(pal, w) {
   const levels = [3, 5, 4, 7, 9, 6, 8, 10, 7, 5, 8, 9, 6, 4, 6, 3];
   const block = 6;
   const gap = 3;
@@ -375,21 +410,78 @@ function showcaseSvg(sc, pal, mood) {
     }
   });
   bars += `<rect class="peak" x="${x0 + 7 * (block + gap)}" y="${base - 11 * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="#ff3b3b"/>`;
-  const motion = `<style>
+  const style = `<style>
 .eq{animation-name:eq;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
 @keyframes eq{0%{opacity:1}40%{opacity:.12}70%{opacity:1}}
 .peak{animation:peak 1s steps(1,end) infinite}
 @keyframes peak{0%{opacity:1}50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.eq,.peak{animation:none}}
 </style>`;
-  let tx = 80;
-  const chips = sc.tags
-    .filter((t) => {
-      const cw = Math.round(t.length * 6.9 + 20);
-      const fits = tx + cw <= x0 - 24;
-      if (fits) tx += cw + 8;
-      return fits;
+  return { x0, cx: x0 + (levels.length * (block + gap)) / 2, cy: base - 30, body: style + bars };
+}
+
+// A tiny app window: sidebar, a task list whose items tick off one after another, and a month
+// grid with today pulsing.
+function panesArt(pal, w) {
+  const ww = 178;
+  const wh = 96;
+  const x0 = w - 24 - ww;
+  const y0 = 18;
+  const nav = [0, 1, 2, 3]
+    .map((i) => `<rect x="${x0 + 12}" y="${y0 + 14 + i * 11}" width="${i === 0 ? 22 : 18}" height="4" rx="2" fill="${i === 0 ? pal.accent : C.faint}" opacity="${i === 0 ? 1 : 0.6}"/>`)
+    .join('');
+  const widths = [58, 70, 48, 64];
+  const rows = widths
+    .map((bw, i) => {
+      const y = y0 + 16 + i * 19;
+      const x = x0 + 52;
+      const d = `animation-delay:${(i * 0.9).toFixed(1)}s`;
+      // With reduced motion the list stands still with the first two tasks done.
+      const cls = i < 2 ? 'tick done' : 'tick';
+      return `<circle cx="${x + 4}" cy="${y}" r="4" fill="none" stroke="${pal.accent}" stroke-width="1.4"/>
+<circle class="${cls}" style="${d}" cx="${x + 4}" cy="${y}" r="4" fill="${pal.accent}"/>
+<rect x="${x + 13}" y="${y - 2.5}" width="${bw}" height="5" rx="2.5" fill="${C.muted}" opacity=".55"/>
+<rect class="${cls}" style="${d}" x="${x + 13}" y="${y - 0.5}" width="${bw}" height="1" fill="${C.text}"/>`;
     })
+    .join('\n');
+  let cal = '';
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 4; c++) {
+      const today = r === 2 && c === 1;
+      cal += `<rect${today ? ' class="today"' : ''} x="${x0 + 142 + c * 7.5}" y="${y0 + 16 + r * 8}" width="5" height="5" rx="1.2" fill="${today ? pal.accent : C.faint}" opacity="${today ? 1 : 0.45}"/>`;
+    }
+  const style = `<style>
+.tick{opacity:0;animation:tick 5.4s infinite}
+@keyframes tick{0%,12%{opacity:0}18%,88%{opacity:1}96%,100%{opacity:0}}
+.today{animation:today 1.6s ease-in-out infinite}
+@keyframes today{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tick,.today{animation:none}.done{opacity:1}}
+</style>`;
+  const body = `${style}<rect x="${x0}" y="${y0}" width="${ww}" height="${wh}" rx="11" fill="${C.card}" stroke="${pal.accent}" stroke-opacity=".35"/>
+<rect x="${x0 + 6}" y="${y0 + 6}" width="36" height="${wh - 12}" rx="7" fill="#ffffff" opacity=".04"/>
+<rect x="${x0 + 136}" y="${y0 + 6}" width="36" height="${wh - 12}" rx="7" fill="#ffffff" opacity=".04"/>
+${nav}
+${rows}
+${cal}`;
+  return { x0, cx: x0 + ww / 2, cy: y0 + wh / 2, body };
+}
+
+function showcaseSvg(sc, pal, mood, release) {
+  const w = W;
+  const h = 132;
+  const art = sc.art === 'panes' ? panesArt(pal, w) : equalizerArt(pal, w);
+  const x0 = art.x0;
+  const chipWidth = (t) => Math.round(t.length * 6.9 + 20);
+  // The release chip always shows: room for it is kept, and other tags give way first.
+  const reserve = release ? chipWidth(release) + 8 : 0;
+  let tx = 80;
+  const tags = sc.tags.filter((t) => {
+    const fits = tx + chipWidth(t) <= x0 - 24 - reserve;
+    if (fits) tx += chipWidth(t) + 8;
+    return fits;
+  });
+  if (release) tags.push(release);
+  const chips = tags
     .map((t, i) => {
       const cw = Math.round(t.length * 6.9 + 20);
       if (i === 0) tx = 80;
@@ -404,17 +496,16 @@ function showcaseSvg(sc, pal, mood) {
     h,
     `${sc.title}: ${sc.blurb}`,
     `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.g[0]}"/><stop offset="1" stop-color="${pal.g[1]}"/></linearGradient>
-<radialGradient id="glow" cx="${x0 + (levels.length * (block + gap)) / 2}" cy="${base - 30}" r="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${pal.accent}" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="${art.cx}" cy="${art.cy}" r="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${pal.accent}" stop-opacity="0"/></radialGradient>
 <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".05"/><stop offset=".75" stop-color="${pal.accent}" stop-opacity=".35"/><stop offset="1" stop-color="${pal.accent}" stop-opacity=".7"/></linearGradient></defs>
 <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17.5" fill="url(#glow)"/>
 <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="18" fill="none" stroke="url(#edge)"/>
-${icon('clock', 22, 24, 44, 'url(#g)')}
+${icon(sc.icon || 'clock', 22, 24, 44, 'url(#g)')}
 <text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${pal.accent}">${esc(sc.kicker)}${mood ? `  ·  MOOD: ${esc(MOODS[mood.current].label.toUpperCase())}` : ''}</text>
 <text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
 <text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(wrap(sc.blurb, 88, 1)[0] || '')}</text>
-${motion}
 ${chips}
-${bars}`,
+${art.body}`,
   );
 }
 
@@ -515,7 +606,8 @@ ${Object.keys(MOODS)
 </div>
 ${vote}
 <div align="center">
-  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
+  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>${sc.previewCaption ? `
+  <br><sub>${esc(sc.previewCaption)}</sub>` : ''}
 </div>
 
 ${
@@ -523,21 +615,25 @@ ${
     ? `<details>
 <summary><b>${esc(sc.whatsNew.summary)}</b></summary>
 <br>
-<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>
+${sc.whatsNew.image ? `<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>` : ''}
 
 ${sc.whatsNew.groups
-  .map((g) => `**${esc(g.title)}**\n\n${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
+  .map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
   .join('\n\n')}
 ${sc.download ? `\n<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>\n` : ''}</details>
 
 `
     : ''
-}<details>
+}${
+  sc.still
+    ? `<details>
 <summary><b>${esc(sc.stillCaption)}</b></summary>
 <br>
 <p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
 </details>
-`;
+`
+    : ''
+}`;
 }
 
 function readme(user, pins, v, mood) {
@@ -613,8 +709,9 @@ pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
 const votes = await loadVotes(join(out, 'mood.json'));
 const mood = { ...tally(votes), recent: votes.recent };
 for (const sc of CONFIG.showcases || []) {
-  const pal = sc.mood ? MOODS[mood.current] : MOODS.violet;
-  files[`showcase-${sc.slug}.svg`] = showcaseSvg(sc, pal, sc.mood ? mood : null);
+  const pal = sc.mood ? MOODS[mood.current] : sc.palette || MOODS.violet;
+  const release = owned.find((r) => r.name === sc.repo)?.latestRelease?.tagName;
+  files[`showcase-${sc.slug}.svg`] = showcaseSvg(sc, pal, sc.mood ? mood : null, release);
 }
 if ((CONFIG.showcases || []).some((sc) => sc.mood))
   for (const k of Object.keys(MOODS)) files[`mood-${k}.svg`] = moodChipSvg(k, mood.counts[k], k === mood.current);
