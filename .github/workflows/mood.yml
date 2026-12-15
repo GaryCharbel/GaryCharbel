@@ -30,7 +30,10 @@ jobs:
       - name: Generate cards
         if: steps.vote.outputs.result == 'ok'
         env:
-          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+          # Visitors trigger this workflow, so it never gets PROFILE_TOKEN. The
+          # private-inclusive figures come from assets/stats.json, which the
+          # daily update-profile run refreshes with that token.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/generate.mjs
       - name: Commit changes
         if: steps.vote.outputs.result == 'ok'
