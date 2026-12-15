@@ -436,10 +436,12 @@ function panesArt(pal, w) {
       const y = y0 + 16 + i * 19;
       const x = x0 + 52;
       const d = `animation-delay:${(i * 0.9).toFixed(1)}s`;
+      // With reduced motion the list stands still with the first two tasks done.
+      const cls = i < 2 ? 'tick done' : 'tick';
       return `<circle cx="${x + 4}" cy="${y}" r="4" fill="none" stroke="${pal.accent}" stroke-width="1.4"/>
-<circle class="tick" style="${d}" cx="${x + 4}" cy="${y}" r="4" fill="${pal.accent}"/>
+<circle class="${cls}" style="${d}" cx="${x + 4}" cy="${y}" r="4" fill="${pal.accent}"/>
 <rect x="${x + 13}" y="${y - 2.5}" width="${bw}" height="5" rx="2.5" fill="${C.muted}" opacity=".55"/>
-<rect class="tick" style="${d}" x="${x + 13}" y="${y - 0.5}" width="${bw}" height="1" fill="${C.text}"/>`;
+<rect class="${cls}" style="${d}" x="${x + 13}" y="${y - 0.5}" width="${bw}" height="1" fill="${C.text}"/>`;
     })
     .join('\n');
   let cal = '';
@@ -453,7 +455,7 @@ function panesArt(pal, w) {
 @keyframes tick{0%,12%{opacity:0}18%,88%{opacity:1}96%,100%{opacity:0}}
 .today{animation:today 1.6s ease-in-out infinite}
 @keyframes today{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.tick,.today{animation:none}}
+@media (prefers-reduced-motion:reduce){.tick,.today{animation:none}.done{opacity:1}}
 </style>`;
   const body = `${style}<rect x="${x0}" y="${y0}" width="${ww}" height="${wh}" rx="11" fill="${C.card}" stroke="${pal.accent}" stroke-opacity=".35"/>
 <rect x="${x0 + 6}" y="${y0 + 6}" width="36" height="${wh - 12}" rx="7" fill="#ffffff" opacity=".04"/>
@@ -469,15 +471,17 @@ function showcaseSvg(sc, pal, mood, release) {
   const h = 132;
   const art = sc.art === 'panes' ? panesArt(pal, w) : equalizerArt(pal, w);
   const x0 = art.x0;
-  const tags = release ? [...sc.tags, release] : sc.tags;
+  const chipWidth = (t) => Math.round(t.length * 6.9 + 20);
+  // The release chip always shows: room for it is kept, and other tags give way first.
+  const reserve = release ? chipWidth(release) + 8 : 0;
   let tx = 80;
+  const tags = sc.tags.filter((t) => {
+    const fits = tx + chipWidth(t) <= x0 - 24 - reserve;
+    if (fits) tx += chipWidth(t) + 8;
+    return fits;
+  });
+  if (release) tags.push(release);
   const chips = tags
-    .filter((t) => {
-      const cw = Math.round(t.length * 6.9 + 20);
-      const fits = tx + cw <= x0 - 24;
-      if (fits) tx += cw + 8;
-      return fits;
-    })
     .map((t, i) => {
       const cw = Math.round(t.length * 6.9 + 20);
       if (i === 0) tx = 80;
@@ -614,7 +618,7 @@ ${
 ${sc.whatsNew.image ? `<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>` : ''}
 
 ${sc.whatsNew.groups
-  .map((g) => `${g.title ? `**${esc(g.title)}**` : ''}\n\n${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
+  .map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
   .join('\n\n')}
 ${sc.download ? `\n<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>\n` : ''}</details>
 
