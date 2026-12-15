@@ -671,16 +671,27 @@ const out = join(root, 'assets');
 await mkdir(out, { recursive: true });
 const cachePath = join(out, 'stats.json');
 let totals = { repositories: owned.length, ...analyse(allRepos) };
+let cached = null;
+try {
+  cached = JSON.parse(await readFile(cachePath, 'utf8'));
+} catch {
+  // No cache yet: the figures are whatever this token can see.
+}
 if (allRepos.some((r) => r.isPrivate)) {
-  await writeFile(cachePath, JSON.stringify(totals, null, 2) + '\n');
-} else {
-  try {
-    const cached = JSON.parse(await readFile(cachePath, 'utf8'));
-    if (cached.repositories >= totals.repositories && Array.isArray(cached.stacks)) totals = cached;
-    console.log('Public-only token: reusing the private-inclusive figures cached in assets/stats.json.');
-  } catch {
-    console.log('Public-only token and no assets/stats.json cache: figures cover public repositories only.');
+  // A token that sees private repositories gives the exact count. It may still miss stacks or
+  // languages (a read-only token can't open other people's repositories or read manifests), so
+  // those are merged with the cached ones and never shrink.
+  if (cached && Array.isArray(cached.stacks) && Array.isArray(cached.languages)) {
+    totals.languages = [...new Set([...cached.languages, ...totals.languages])].sort();
+    totals.stacks = [...new Set([...cached.stacks, ...totals.stacks])];
   }
+  await writeFile(cachePath, JSON.stringify(totals, null, 2) + '\n');
+  console.log(`Private-inclusive token: ${totals.repositories} repositories counted.`);
+} else if (cached && cached.repositories >= totals.repositories && Array.isArray(cached.stacks)) {
+  totals = cached;
+  console.log('Public-only token: reusing the private-inclusive figures cached in assets/stats.json.');
+} else {
+  console.log('Public-only token and no usable assets/stats.json cache: figures cover public repositories only.');
 }
 
 const stats = [
