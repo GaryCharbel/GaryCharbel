@@ -76,5 +76,5 @@
 
 
 <div align="center">
-  <img src="assets/contributions.svg?v=d3227950" width="100%" alt="2278 contributions in the last year">
+  <img src="assets/contributions.svg?v=3a0d491d" width="100%" alt="2278 contributions in the last year">
 </div>
