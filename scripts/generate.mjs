@@ -101,6 +101,35 @@ const CONFIG = {
       },
       download: { label: 'Download for Windows, macOS or Linux', path: 'releases/latest' },
     },
+    {
+      slug: 'touchbar-customizations',
+      repo: 'macos-touchbar-customizations',
+      kicker: 'ON MY TOUCH BAR  ·  MACOS APP',
+      title: 'Touchbar Customizations',
+      blurb: 'A pixel Touch Bar row that stays in every app: launcher, Spotify, volume, clock and a mascot.',
+      tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen'],
+      icon: 'grid',
+      // No palette: the violet mood palette matches the app's look.
+      preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
+      previewAlt: 'Touchbar Customizations on a Touch Bar: ESC, app launcher with running dots, volume, the mascot and a pixel clock with red seconds',
+      previewCaption: 'The real Touch Bar, captured with screencapture -b.',
+      whatsNew: {
+        summary: "What's new in v0.1",
+        groups: [
+          {
+            title: 'v0.1',
+            points: [
+              'One row on the Touch Bar in every app; double-press Control to switch to the system bar',
+              'Six built-in widgets: Esc, an app launcher, Spotify now playing with buttons, volume, a mascot whose mood follows the Mac, and a pixel clock',
+              'Silkscreen pixel type in violet and lavender, red only for what is live',
+              'No network access except opt-in Spotify covers; no telemetry',
+              'Universal build for Intel and Apple Silicon, with SHA-256 checksums',
+            ],
+          },
+        ],
+      },
+      download: { label: 'Download the latest release', path: 'releases/latest' },
+    },
   ],
 };
 
