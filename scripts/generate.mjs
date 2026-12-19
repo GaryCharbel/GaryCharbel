@@ -114,10 +114,10 @@ const CONFIG = {
       previewAlt: 'Touchbar Customizations on a Touch Bar: ESC, app launcher with running dots, volume, the mascot and a pixel clock with red seconds',
       previewCaption: 'The real Touch Bar, captured with screencapture -b.',
       whatsNew: {
-        summary: "What's new in v0.1",
+        summary: "What's new in v0.1.0",
         groups: [
           {
-            title: 'v0.1',
+            title: 'v0.1.0',
             points: [
               'One row on the Touch Bar in every app; double-press Control to switch to the system bar',
               'Six built-in widgets: Esc, an app launcher, Spotify now playing with buttons, volume, a mascot whose mood follows the Mac, and a pixel clock',
