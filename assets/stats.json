@@ -1,5 +1,5 @@
 {
-  "repositories": 114,
+  "repositories": 116,
   "languages": [
     "Assembly",
     "Batchfile",
@@ -23,6 +23,7 @@
     "Rust",
     "Shell",
     "Svelte",
+    "Swift",
     "TeX",
     "TypeScript"
   ],
