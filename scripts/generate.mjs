@@ -111,7 +111,7 @@ const CONFIG = {
       icon: 'grid',
       // No palette: the violet mood palette matches the app's look.
       preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
-      previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, the mascot and a pixel clock with red seconds below',
+      previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, Discord in a call (unread dot, mic muted, channel GENERAL), the mascot and a pixel clock with red seconds below',
       previewCaption: 'My real Touch Bar, captured with screencapture -b: the left and right ends of the row.',
       whatsNew: {
         summary: "What's new in v0.2.0",
