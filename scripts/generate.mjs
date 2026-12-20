@@ -106,13 +106,13 @@ const CONFIG = {
       repo: 'macos-touchbar-customizations',
       kicker: 'ON MY TOUCH BAR  ·  MACOS APP',
       title: 'Touchbar Customizations',
-      blurb: 'A pixel Touch Bar row that stays in every app: launcher, Spotify, volume, clock and a mascot.',
+      blurb: 'A pixel Touch Bar row in every app: launcher, Spotify, volume, a clock and a mascot.',
       tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen'],
       icon: 'grid',
       // No palette: the violet mood palette matches the app's look.
       preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
-      previewAlt: 'Touchbar Customizations on a Touch Bar: ESC, app launcher with running dots, volume, the mascot and a pixel clock with red seconds',
-      previewCaption: 'The real Touch Bar, captured with screencapture -b.',
+      previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, the mascot and a pixel clock with red seconds below',
+      previewCaption: 'My real Touch Bar, captured with screencapture -b: the left and right ends of the row.',
       whatsNew: {
         summary: "What's new in v0.1.0",
         groups: [
