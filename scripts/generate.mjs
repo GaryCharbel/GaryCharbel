@@ -106,16 +106,25 @@ const CONFIG = {
       repo: 'macos-touchbar-customizations',
       kicker: 'ON MY TOUCH BAR  ·  MACOS APP',
       title: 'Touchbar Customizations',
-      blurb: 'A pixel Touch Bar row in every app: launcher, Spotify, volume, a clock and a mascot.',
-      tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen'],
+      blurb: 'A pixel Touch Bar row in every app: launcher, Spotify, Discord, volume, clock, mascot.',
+      tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen', 'Discord'],
       icon: 'grid',
       // No palette: the violet mood palette matches the app's look.
       preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
       previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, the mascot and a pixel clock with red seconds below',
       previewCaption: 'My real Touch Bar, captured with screencapture -b: the left and right ends of the row.',
       whatsNew: {
-        summary: "What's new in v0.1.0",
+        summary: "What's new in v0.2.0",
         groups: [
+          {
+            title: 'v0.2.0',
+            points: [
+              'A Discord widget: its icon opens Discord and shows the unread dot or count',
+              'Mute and deafen buttons during a call, pressing Discord\'s own Touch Bar buttons through Accessibility',
+              'Optional voice status on the full-width row: the channel name and who is speaking, through your own Discord app',
+              'A second opt-in network exception, off by default: the Discord sign-in to discord.com, with the token in the Keychain',
+            ],
+          },
           {
             title: 'v0.1.0',
             points: [
