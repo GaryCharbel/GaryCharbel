@@ -29,12 +29,38 @@ export const P = {
 export const xml = (t) =>
   String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// Neon colours for the retro-futuristic look (synthwave sun, grid and holo HUD).
+export const N = {
+  sky: '#05021a',
+  glass: '#0a0525',
+  cyan: '#3ff3ff',
+  cyanDim: '#8fe9ff',
+  mag: '#ff3fd2',
+  gold: '#ffcf4a',
+  lav: '#b7a3ff',
+  dim: '#9b8fd6',
+  white: '#ffffff',
+};
+
+// Every card gets the same glow filter: use filter="url(#glow)" on anything that should shine.
 export const doc = (w, h, label, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" role="img" aria-label="${xml(label)}">
 <title>${xml(label)}</title>
+<defs><filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 ${body}
 </svg>
 `;
+
+// The stepped (pixel-corner) outline of a box, as a path.
+export function stepped(x, y, w, h, p) {
+  return `M${x + 2 * p} ${y}H${x + w - 2 * p}V${y + p}H${x + w - p}V${y + 2 * p}H${x + w}V${y + h - 2 * p}H${x + w - p}V${y + h - p}H${x + w - 2 * p}V${y + h}H${x + 2 * p}V${y + h - p}H${x + p}V${y + h - 2 * p}H${x}V${y + 2 * p}H${x + p}V${y + p}H${x + 2 * p}Z`;
+}
+
+// A neon box: dark glass inside, a glowing stepped outline.
+export function neon(x, y, w, h, p, { stroke = N.cyan, fill = N.glass, fillOpacity = 1, width = 2, glow = true, opacity = 1 } = {}) {
+  const d = stepped(x + width / 2, y + width / 2, w - width, h - width, p);
+  return `<path d="${d}" fill="${fill}" fill-opacity="${fillOpacity}"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}"${glow ? ' filter="url(#glow)"' : ''}/>`;
+}
 
 // Collects pixel runs per colour and writes one <path> each.
 class Canvas {
@@ -114,7 +140,7 @@ function readPng(url) {
     if (type === 'IHDR') {
       w = chunk.readUInt32BE(0);
       h = chunk.readUInt32BE(4);
-      if (chunk[8] !== 8 || chunk[9] !== 6) throw new Error('buddy atlas must be 8-bit RGBA');
+      if (chunk[8] !== 8 || chunk[9] !== 6 || chunk[12] !== 0) throw new Error('buddy atlas must be 8-bit RGBA, not interlaced');
     }
     if (type === 'IDAT') idat.push(chunk);
     pos += 12 + len;
@@ -148,7 +174,8 @@ function readPng(url) {
     return '#' + [px[i], px[i + 1], px[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
   };
 }
-const atlas = readPng(data(SHEET.image === 'buddy-atlas-v3.png' ? 'buddy-atlas.png' : SHEET.image));
+// The sheet names the file as it is in the Touch Bar app (buddy-atlas-v3.png); here it is buddy-atlas.png.
+const atlas = readPng(data('buddy-atlas.png'));
 
 // One frame of the atlas as paths, scaled by s.
 export function sprite(rect, x0, y0, s) {

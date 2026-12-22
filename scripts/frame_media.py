@@ -42,7 +42,7 @@ for f in ImageSequence.Iterator(im):
     durations.append(f.info.get('duration', 100))
 
 W, H = frames[0].size
-PX, EDGE, HI = 4, (58, 39, 128, 255), (90, 63, 176, 255)  # pixel frame: step size and colours
+PX, EDGE, HI = 4, (63, 243, 255, 255), (178, 250, 255, 255)  # pixel frame: step size, neon cyan edge, highlight
 
 
 def stepped(d, inset, fill):

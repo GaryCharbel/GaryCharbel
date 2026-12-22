@@ -1,7 +1,9 @@
 // The profile mascot's state. Visitors press PET, MUSIC or NAP: each button opens an issue titled
 // "mascot: <action>", .github/workflows/mascot.yml records it with scripts/mascot-action.mjs, and
-// generate.mjs draws the mascot in that mood. No usernames are stored: only a short hash, so one
-// person can't repeat the same action within an hour.
+// generate.mjs draws the mascot in that mood. The state file keeps a short hash instead of the
+// username (the issue itself stays public under the visitor's name); it only serves to stop one
+// person repeating the same action within an hour. All visitors together get HOURLY_CAP actions
+// an hour, so the repository can't be flooded with commits.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -12,6 +14,7 @@ export const ACTIONS = {
 };
 const IDLE = { mood: 'idle', word: 'CHILLING', color: '#b7a3ff' };
 const KEEP = 200; // recent events kept
+export const HOURLY_CAP = 30; // actions per hour from everyone together
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
 
@@ -33,15 +36,18 @@ export const saveState = (path, s) => writeFile(path, JSON.stringify(s, null, 1)
 
 const hash = (login) => createHash('sha256').update(String(login).toLowerCase()).digest('hex').slice(0, 10);
 
-// Records an action. Returns false (and changes nothing) when the same person did the same action
-// in the last hour.
+// Records an action and returns 'ok'. Changes nothing and returns 'invalid' for an unknown action,
+// 'repeat' when the same person did the same action in the last hour, or 'busy' when everyone
+// together already did HOURLY_CAP actions in the last hour.
 export function record(s, login, action, now = Date.now()) {
-  if (!ACTIONS[action]) return false;
+  if (!ACTIONS[action]) return 'invalid';
+  const recent = s.events.filter((e) => now - Date.parse(e.t) < HOUR);
+  if (recent.length >= HOURLY_CAP) return 'busy';
   const who = hash(login);
-  if (s.events.some((e) => e.who === who && e.a === action && now - Date.parse(e.t) < HOUR)) return false;
+  if (recent.some((e) => e.who === who && e.a === action)) return 'repeat';
   s.counts[action]++;
   s.events = [{ a: action, t: new Date(now).toISOString(), who }, ...s.events].slice(0, KEEP);
-  return true;
+  return 'ok';
 }
 
 // What the profile shows: the mood of the last action in the last day (otherwise chilling), and

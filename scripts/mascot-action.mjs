@@ -15,10 +15,8 @@ const isBot = issue?.user?.type === 'Bot';
 let result = 'invalid';
 if (action && login && !isBot) {
   const state = await loadState(path);
-  if (record(state, login, action)) {
-    await saveState(path, state);
-    result = 'ok';
-  } else result = 'repeat';
+  result = record(state, login, action);
+  if (result === 'ok') await saveState(path, state);
 }
 console.log(result === 'ok' ? `Recorded ${action}` : `Nothing recorded (${result}).`);
 const label = action ? ACTIONS[action].label : '';

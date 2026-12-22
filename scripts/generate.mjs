@@ -8,7 +8,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIONS, derive, loadState } from './mascot.mjs';
-import { P, doc, flipbook, frame, icon, mood, text, textWidth } from './pixel.mjs';
+import { N, P, doc, flipbook, icon, mood, neon, stepped, text, textWidth } from './pixel.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
@@ -319,13 +319,12 @@ function inventoryItems(totals) {
 }
 
 // ---------------------------------------------------------------------------------- hero
-const scan = `<defs><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#ffffff" opacity=".03"/></pattern></defs>`;
-
 function moodFrames(name) {
   const f = (m, i) => mood(m).frames[i].rect;
   const sheetMs = (m, i, fallback) => mood(m).frames[i].durationMs || fallback;
   if (name === 'happy')
-    return [0, 1, 2, 0, 1, 2].map((i) => ({ rect: f('happy', i), ms: 160 }))
+    return [0, 1, 2, 0, 1, 2]
+      .map((i) => ({ rect: f('happy', i), ms: 160 }))
       .concat([{ rect: f('idle', 0), ms: 1400 }, { rect: f('idle', 1), ms: 700 }]);
   if (name === 'music')
     return [0, 1, 2].map((i) => ({ rect: f('music', i), ms: 150 })).concat([{ rect: f('music', 3), ms: 1700 }]);
@@ -338,50 +337,98 @@ function moodFrames(name) {
   ];
 }
 
+// Synthwave hero: the mascot against a striped sun on a scrolling neon grid, a glowing name that
+// glitches now and then, a holographic HUD and a scanner beam. All motion is CSS and stops with
+// reduced motion.
 function heroSvg(user, stats, state) {
-  const h = 300;
+  const h = 320;
+  const hz = 214; // horizon
   const s = 7;
-  const mx = 36;
-  const my = 62;
-  const stars = [[40, 30], [300, 22], [520, 40], [790, 28], [700, 92], [470, 150], [90, 285], [610, 272], [800, 200], [250, 278], [560, 210]]
-    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.37).toFixed(2)}s" x="${x}" y="${y}" width="3" height="3" fill="${P.lav}"/>`)
+  const mx = 52;
+  const my = hz - 15 * s + 6;
+  const fb = flipbook('m', moodFrames(state.mood), mx, my, s);
+  const sunCx = mx + 15 * s;
+  const sunR = 96;
+  let cuts = '';
+  for (let i = 0; i < 7; i++)
+    cuts += `<rect x="${sunCx - sunR}" y="${(hz - 64 + i * 10 + i * i * 0.6).toFixed(1)}" width="${sunR * 2}" height="${(1.5 + i * 0.9).toFixed(1)}" fill="#000"/>`;
+  const vx = sunCx + 160;
+  let rays = '';
+  for (let k = -18; k <= 18; k++) rays += `<line x1="${vx}" y1="${hz}" x2="${vx + k * 70}" y2="${h}"/>`;
+  let rows = '';
+  for (let i = 0; i < 6; i++) rows += `<rect class="row" style="animation-delay:${(i * 0.5).toFixed(1)}s" x="0" y="${hz}" width="${W}" height="1.6"/>`;
+  const stars = [[30, 24], [210, 14], [330, 40], [480, 18], [560, 60], [700, 26], [800, 70], [120, 70], [410, 92], [760, 130], [640, 110]]
+    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.41).toFixed(2)}s" x="${x}" y="${y}" width="2" height="2" fill="#fff"/>`)
     .join('');
-  const book = moodFrames(state.mood);
-  const fb = flipbook('m', book, mx, my, s);
-  const hudW = Math.max(136, ...stats.map((st) => textWidth(st.label, 2) + 24));
+  const tx = 320;
+  const name = (user.name || user.login).trim().toUpperCase();
+  const nameScale = textWidth(name, 5) <= W - tx - 24 ? 5 : 4;
+  const tagline = CONFIG.tagline.toUpperCase();
+  const hudW = Math.max(150, ...stats.map((st) => textWidth(st.label, 2) + 28));
+  const bracket = (x, y, w, bh) =>
+    `<path fill="none" stroke="${N.cyan}" stroke-width="2" filter="url(#glow)" d="M${x} ${y + 10}V${y}H${x + 10} M${x + w - 10} ${y}H${x + w}V${y + 10} M${x} ${y + bh - 10}V${y + bh}H${x + 10} M${x + w - 10} ${y + bh}H${x + w}V${y + bh - 10}"/>`;
   const hud = stats
     .map((st, i) => {
-      const x = 300 + (i % 2) * (hudW + 14);
-      const y = 160 + Math.floor(i / 2) * 60;
-      return frame(x, y, hudW, 52, 3, '#0f0b24', P.edge) + text(st.label, x + 12, y + 9, 2, P.dim) + text(st.value, x + 12, y + 25, 3, st.color);
+      const x = tx + (i % 2) * (hudW + 16);
+      const y = 150 + Math.floor(i / 2) * 64;
+      return `<rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.sky}" opacity=".82"/><rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.cyan}" opacity=".07"/>${bracket(x, y, hudW, 52)}
+${text(st.label, x + 14, y + 10, 2, N.cyanDim)}<g filter="url(#glow)">${text(st.value, x + 14, y + 26, 3, st.color)}</g>`;
     })
     .join('\n');
   let hearts = '';
-  for (let i = 0; i < 5; i++) hearts += icon('heart', mx + i * 26, 210, 3, i < state.hearts ? P.red : '#3a2048');
-  const name = (user.name || user.login).trim().toUpperCase();
-  const nameScale = textWidth(name, 5) <= W - 330 ? 5 : 4;
-  const body = `${scan}${fb.defs}
-<style>
-${fb.style}.tw{opacity:.15;animation:tw 2.6s ease-in-out infinite}@keyframes tw{50%{opacity:.75}}
+  for (let i = 0; i < 5; i++) hearts += icon('heart', mx + i * 22, 250, 3, i < state.hearts ? N.mag : '#3a2048');
+  const style = `<style>
+${fb.style}.tw{opacity:.2;animation:tw 2.8s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
+.row{fill:${N.mag};opacity:0;animation:row 3s cubic-bezier(.55,0,1,.45) infinite}
+@keyframes row{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(${h - hz}px);opacity:.9}}
+.sweep{animation:sweep 5s linear infinite}@keyframes sweep{from{transform:translateY(-60px)}to{transform:translateY(${h}px)}}
+.gc,.gm{opacity:0;animation:glitch 4.5s steps(1,end) infinite}.gm{animation-delay:.05s}
+@keyframes glitch{0%,88%,100%{opacity:0;transform:none}89%{opacity:.85;transform:translate(-3px,1px)}91%{opacity:.85;transform:translate(3px,-1px)}93%{opacity:0}95%{opacity:.7;transform:translate(-2px,0)}96%{opacity:0}}
+.nm{animation:jit 4.5s steps(1,end) infinite}@keyframes jit{0%,88%,100%{transform:none}89%{transform:translate(1px,0)}91%{transform:translate(-1px,0)}93%{transform:none}}
 .blink{animation:blink 1.2s step-end infinite}@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.tw,.blink{animation:none}}
-</style>
-${frame(0, 0, W, h, 6, P.bg, P.edge, P.hi)}<rect x="6" y="12" width="${W - 12}" height="${h - 24}" fill="url(#scan)"/>
+@media (prefers-reduced-motion:reduce){.tw,.row,.sweep,.gc,.gm,.nm,.blink{animation:none}.sweep{display:none}}
+</style>`;
+  const body = `<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a"/><stop offset=".7" stop-color="#1b0a3d"/><stop offset="1" stop-color="#3a0d4f"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.gold}"/><stop offset=".55" stop-color="#ff6a7a"/><stop offset="1" stop-color="${N.mag}"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0638"/><stop offset="1" stop-color="#07021a"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.cyan}" stop-opacity="0"/><stop offset=".5" stop-color="${N.cyan}" stop-opacity=".12"/><stop offset="1" stop-color="${N.cyan}" stop-opacity="0"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="${N.mag}" stop-opacity=".55"/><stop offset="1" stop-color="${N.mag}" stop-opacity="0"/></radialGradient>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+<mask id="sunmask"><rect width="${W}" height="${h}" fill="#fff"/>${cuts}</mask>
+<clipPath id="frame"><path d="${stepped(0, 0, W, h, 4)}"/></clipPath>
+<clipPath id="ground"><rect x="0" y="${hz}" width="${W}" height="${h - hz}"/></clipPath>
+</defs>
+${style}${fb.defs}
+<g clip-path="url(#frame)">
+<rect width="${W}" height="${h}" fill="url(#sky)"/>
 ${stars}
-<path fill="#000" opacity=".4" d="M${mx + 3 * s} ${my + 15 * s + 8}h${24 * s}v${s}h${-24 * s}z"/>
+<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR + 40}" fill="url(#halo)"/>
+<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR}" fill="url(#sun)" mask="url(#sunmask)"/>
+<rect x="0" y="${hz}" width="${W}" height="${h - hz}" fill="url(#floor)"/>
+<g clip-path="url(#ground)" stroke="${N.mag}" stroke-width="1.2" opacity=".55" filter="url(#glow)">${rays}</g>
+<g clip-path="url(#ground)" filter="url(#glow)">${rows}</g>
+<rect x="0" y="${hz - 1}" width="${W}" height="2" fill="${N.mag}" filter="url(#glow)"/>
+<ellipse cx="${sunCx}" cy="${hz + 8}" rx="${12 * s}" ry="6" fill="${N.cyan}" opacity=".35" filter="url(#soft)"/>
 ${fb.body}
-${hearts}${text(state.word, mx + 140, 212, 2, state.color)}
-${text(state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET', mx, 244, 2, P.dim)}
-${text('PLAYER 1', 300, 36, 2, P.dim)}
-${text(name, 300, 54, nameScale, P.white)}
-${text(CONFIG.tagline.toUpperCase(), 300, 96, textWidth(CONFIG.tagline.toUpperCase(), 3) <= W - 330 ? 3 : 2, P.lav)}
-<g class="blink">${text('PRESS START', 300, 128, 2, P.gold)}</g>
-${hud}`;
+<rect x="${mx - 8}" y="240" width="200" height="66" fill="${N.sky}" opacity=".55"/>
+${hearts}${text(state.word, mx + 116, 252, 2, state.color)}
+${text(state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET', mx, 282, 2, N.dim)}
+${text('PLAYER 1', tx, 30, 2, N.cyanDim)}
+<g class="gc">${text(name, tx, 48, nameScale, N.cyan)}</g><g class="gm">${text(name, tx, 48, nameScale, N.mag)}</g>
+<g class="nm" filter="url(#glow)">${text(name, tx, 48, nameScale, N.white)}</g>
+${text(tagline, tx, 92, textWidth(tagline, 3) <= W - tx - 24 ? 3 : 2, N.lav)}
+<g class="blink">${text('PRESS START', tx, 116, 2, N.gold)}</g>
+${hud}
+<rect class="sweep" x="0" y="0" width="${W}" height="60" fill="url(#beam)"/>
+</g>
+<path fill="none" stroke="${N.cyan}" stroke-width="2" opacity=".85" filter="url(#glow)" d="${stepped(1, 1, W - 2, h - 2, 4)}"/>`;
   return doc(W, h, `${user.name || user.login} (@${user.login}): ${CONFIG.tagline}. ${stats.map((st) => `${st.label.toLowerCase()} ${st.value}`).join(', ')}. The mascot is ${state.word.toLowerCase()}.`, body);
 }
 
 // ----------------------------------------------------------------------------- inventory
 function inventorySvg(pouches) {
+  if (!pouches.length) return doc(W, 60, 'Inventory: empty', `${neon(0, 0, W, 60, 5)}${text('INVENTORY EMPTY', 28, 24, 3, N.dim)}`);
   const slot = 52;
   const gap = 6;
   const perRow = 6;
@@ -400,20 +447,19 @@ function inventorySvg(pouches) {
     pair.forEach(([label, list], j) => {
       const x0 = colX[j];
       const pw = full ? colW * 2 + 16 : colW;
-      body += frame(x0, y, pw, rowH, 3, P.pouch, P.edgeSoft);
-      body += text(label, x0 + 14, y + 12, 2, P.gold) + text(String(list.length), x0 + pw - 14, y + 12, 2, P.dim, { anchor: 'end' });
+      body += neon(x0, y, pw, rowH, 3, { stroke: N.mag, opacity: 0.55, width: 1.5, glow: false });
+      body += text(label, x0 + 14, y + 12, 2, N.gold) + text(String(list.length), x0 + pw - 14, y + 12, 2, N.dim, { anchor: 'end' });
       list.forEach(([name, it], k) => {
         const x = x0 + 12 + (k % per) * (slot + gap);
         const sy = y + 32 + Math.floor(k / per) * (slot + gap);
         pos.push([x, sy]);
-        body += frame(x, sy, slot, slot, 3, P.slot, P.edge);
+        body += neon(x, sy, slot, slot, 3, { stroke: N.cyan, fill: '#06021a', opacity: 0.35, width: 1.5, glow: false });
         const logo = it.slug && LOGOS[it.slug];
         if (logo) {
           const sz = 26;
           body += `<path transform="translate(${x + (slot - sz) / 2} ${sy + (slot - sz) / 2}) scale(${sz / 24})" shape-rendering="geometricPrecision" fill="${readable(logo.hex)}" d="${logo.path}"/>`;
         } else {
-          const lbl = it.label ?? name;
-          body += text(lbl, x + slot / 2, sy + slot / 2 - 5, 2, it.color ?? P.lav, { anchor: 'middle' });
+          body += text(it.label ?? name, x + slot / 2, sy + slot / 2 - 5, 2, it.color ?? N.lav, { anchor: 'middle' });
         }
       });
     });
@@ -421,17 +467,15 @@ function inventorySvg(pouches) {
   }
   const h = y + 10;
   const total = pouches.reduce((n, [, l]) => n + l.length, 0);
-  const cursor = `<g class="cur"><path fill="${P.gold}" d="M0 0h12v4H4v8H0z M${slot + 8} 0h-12v4h8v8h4z M0 ${slot + 8}h12v-4H4v-8H0z M${slot + 8} ${slot + 8}h-12v-4h8v-8h4z"/></g>`;
+  const cursor = `<g class="cur" filter="url(#glow)"><path fill="${N.gold}" d="M0 0h12v4H4v8H0z M${slot + 8} 0h-12v4h8v8h4z M0 ${slot + 8}h12v-4H4v-8H0z M${slot + 8} ${slot + 8}h-12v-4h8v-8h4z"/></g>`;
   // The cursor hops from item to item, like browsing a game's item menu.
   const n = pos.length;
-  const keys = pos
-    .map(([x, py], i) => `${((i / n) * 100).toFixed(3)}%{transform:translate(${x - 4}px,${py - 4}px)}`)
-    .join('');
+  const keys = pos.map(([x, py], i) => `${((i / n) * 100).toFixed(3)}%{transform:translate(${x - 4}px,${py - 4}px)}`).join('');
   const style = `<style>.cur{transform:translate(${pos[0][0] - 4}px,${pos[0][1] - 4}px);animation:cur ${(n * 0.7).toFixed(1)}s step-end infinite}@keyframes cur{${keys}}@media (prefers-reduced-motion:reduce){.cur{animation:none}}</style>`;
   const label = `Inventory, ${total} items. ` + pouches.map(([p, l]) => `${p.toLowerCase()}: ${l.map(([nm]) => nm).join(', ')}`).join('; ') + '.';
   return doc(W, h, label, `${style}
-${frame(0, 0, W, h, 5, P.panel, P.edge, P.hi)}
-${text('INVENTORY', 28, 22, 3, P.white)}${text(`${total} ITEMS`, W - 28, 24, 2, P.dim, { anchor: 'end' })}
+${neon(0, 0, W, h, 5)}
+<g filter="url(#glow)">${text('INVENTORY', 28, 22, 3, N.white)}</g>${text(`${total} ITEMS`, W - 28, 24, 2, N.cyanDim, { anchor: 'end' })}
 ${body}${cursor}`);
 }
 
@@ -440,8 +484,8 @@ function buttonSvg(key, count, active) {
   const a = ACTIONS[key];
   const w = 200;
   const h = 56;
-  const body = `${frame(0, 0, w, h, 4, active ? '#2a1d5e' : P.panel, active ? P.gold : P.edge, active ? '#3a2a7a' : P.hi)}
-${icon(a.icon, 18, 18, 3, active ? P.gold : P.lav)}${text(a.label, 48, 20, 3, P.white)}${text(String(count), w - 18, 22, 2, P.dim, { anchor: 'end' })}`;
+  const body = `${neon(0, 0, w, h, 4, { stroke: active ? N.mag : N.cyan, opacity: active ? 1 : 0.8 })}
+<g${active ? ' filter="url(#glow)"' : ''}>${icon(a.icon, 18, 18, 3, active ? N.mag : N.cyan)}</g>${text(a.label, 48, 20, 3, N.white)}${text(String(count), w - 18, 22, 2, N.dim, { anchor: 'end' })}`;
   return doc(w, h, `${a.label}: ${count}`, body);
 }
 
@@ -464,17 +508,17 @@ function levelSvg(sc, n, release) {
   let x = 28;
   let chips = '';
   for (const t of keep.map((t) => t.toUpperCase())) {
-    chips += frame(x, 52, chipW(t), 26, 2, P.slot, P.edge) + text(t, x + 10, 60, 2, P.lav);
+    chips += neon(x, 52, chipW(t), 26, 2, { stroke: N.cyan, opacity: 0.45, width: 1.5, glow: false, fill: '#06021a' }) + text(t, x + 10, 60, 2, N.lav);
     x += chipW(t) + 8;
   }
   const lvl = `LEVEL ${String(n).padStart(2, '0')}`;
   const titleX = 28 + textWidth(lvl, 2) + 16;
   const title = sc.title.toUpperCase();
   const ts = [4, 3, 2].find((sz) => titleX + textWidth(title, sz) <= room) ?? 2;
-  const body = `${frame(0, 0, W, h, 5, P.panel, P.edge, P.hi)}
-${text(lvl, 28, 18, 2, sc.color)}${text(title, titleX, 18 - (ts - 2) * 2, ts, P.white)}
+  const body = `${neon(0, 0, W, h, 5)}
+${text(lvl, 28, 18, 2, sc.color)}<g filter="url(#glow)">${text(title, titleX, 18 - (ts - 2) * 2, ts, N.white)}</g>
 ${chips}
-${frame(W - pw - 24, 26, pw, 42, 4, '#2a1d5e', P.gold, '#3a2a7a')}<g class="blink">${text(play, W - pw / 2 - 24, 40, 3, P.gold, { anchor: 'middle' })}</g>
+${neon(W - pw - 24, 26, pw, 42, 4, { stroke: N.mag })}<g class="blink" filter="url(#glow)">${text(play, W - pw / 2 - 24, 40, 3, N.gold, { anchor: 'middle' })}</g>
 <style>.blink{animation:blink 1.4s step-end infinite}@keyframes blink{70%{opacity:.35}}@media (prefers-reduced-motion:reduce){.blink{animation:none}}</style>`;
   return doc(W, h, `Level ${n}: ${sc.title}. ${sc.blurb}`, body);
 }
@@ -482,13 +526,13 @@ ${frame(W - pw - 24, 26, pw, 42, 4, '#2a1d5e', P.gold, '#3a2a7a')}<g class="blin
 // ------------------------------------------------------------------------------ headings
 function headingSvg(title, note) {
   const h = 60;
-  const body = `${frame(0, 14, W, 46, 4, P.panel, P.edge)}
-${icon('heart', 22, 28, 3, P.red)}${text(title, 52, 31, 3, P.white)}${text(note, W - 24, 33, 2, P.dim, { anchor: 'end' })}`;
+  const body = `${neon(0, 14, W, 46, 4)}
+<g filter="url(#glow)">${icon('heart', 22, 28, 3, N.mag)}${text(title, 52, 31, 3, N.white)}</g>${text(note, W - 24, 33, 2, N.cyanDim, { anchor: 'end' })}`;
   return doc(W, h, `${title}, ${note}`, body);
 }
 
 // ----------------------------------------------------------------------------- quest log
-function questSvg(calendar) {
+function questSvg(calendar, contributions) {
   const weeks = calendar.weeks;
   const cell = 11;
   const step = 14;
@@ -499,7 +543,7 @@ function questSvg(calendar) {
   const q = (p) => counts[Math.floor(p * (counts.length - 1))] ?? 1;
   const cuts = [q(0.25), q(0.5), q(0.75)];
   const level = (c) => (c === 0 ? 0 : c <= cuts[0] ? 1 : c <= cuts[1] ? 2 : c <= cuts[2] ? 3 : 4);
-  const heat = ['#1c1540', '#43327a', '#6d45c9', '#9a70f0', '#e0d4ff'];
+  const heat = ['#150a30', '#3b1466', '#8a1f8f', N.mag, N.cyan];
   const by = heat.map(() => []);
   let months = '';
   let lastMonth = -1;
@@ -507,21 +551,22 @@ function questSvg(calendar) {
     const first = new Date(w.contributionDays[0].date + 'T00:00:00Z');
     if (first.getUTCMonth() !== lastMonth && first.getUTCDate() <= 7 && wi < weeks.length - 2) {
       lastMonth = first.getUTCMonth();
-      months += text(first.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(), gx + wi * step, gy - 18, 2, P.dim);
+      months += text(first.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(), gx + wi * step, gy - 18, 2, N.dim);
     }
     for (const d of w.contributionDays) {
       const dow = new Date(d.date + 'T00:00:00Z').getUTCDay();
       by[level(d.contributionCount)].push(`M${gx + wi * step} ${gy + dow * step}h${cell}v${cell}h${-cell}z`);
     }
   });
-  const cells = by.map((d, i) => (d.length ? `<path fill="${heat[i]}" d="${d.join('')}"/>` : '')).join('');
-  const total = calendar.totalContributions.toLocaleString('en-US');
+  // The busiest days glow.
+  const cells = by.map((d, i) => (d.length ? `<path fill="${heat[i]}"${i >= 3 ? ' filter="url(#glow)"' : ''} d="${d.join('')}"/>` : '')).join('');
+  const total = contributions.toLocaleString('en-US');
   let legend = '';
   heat.forEach((c, i) => (legend += `<path fill="${c}" d="M${W - 150 + i * 16} ${h - 30}h${cell}v${cell}h${-cell}z"/>`));
-  const body = `${frame(0, 0, W, h, 5, P.panel, P.edge, P.hi)}
-${text('QUEST LOG', 28, 22, 3, P.white)}${text(`${total} CONTRIBUTIONS IN THE LAST YEAR`, W - 28, 24, 2, P.gold, { anchor: 'end' })}
+  const body = `${neon(0, 0, W, h, 5)}
+<g filter="url(#glow)">${text('QUEST LOG', 28, 22, 3, N.white)}</g>${text(`${total} CONTRIBUTIONS IN THE LAST YEAR`, W - 28, 24, 2, N.gold, { anchor: 'end' })}
 ${months}${cells}
-${text('LESS', W - 200, h - 28, 2, P.dim)}${legend}${text('MORE', W - 66, h - 28, 2, P.dim)}`;
+${text('LESS', W - 200, h - 28, 2, N.dim)}${legend}${text('MORE', W - 66, h - 28, 2, N.dim)}`;
   return doc(W, h, `${total} contributions in the last year`, body);
 }
 
@@ -553,7 +598,7 @@ ${parts.join('\n\n')}
 `;
 }
 
-function readme(user, v, state) {
+function readme(user, v, state, contributions) {
   const img = (file, alt, width = '100%') => `<img src="assets/${file}?v=${v[file]}" width="${width}" alt="${esc(alt)}">`;
   const buttons = Object.keys(ACTIONS)
     .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '200')}</a>`)
@@ -589,7 +634,7 @@ ${levels}
 <br>
 
 <div align="center">
-  ${img('quest-log.svg', `${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year`)}
+  ${img('quest-log.svg', `${contributions} contributions in the last year`)}
 </div>
 `;
 }
@@ -605,7 +650,7 @@ const calendar = user.contributionsCollection.contributionCalendar;
 const out = join(root, 'assets');
 await mkdir(out, { recursive: true });
 const cachePath = join(out, 'stats.json');
-let totals = { repositories: owned.length, ...analyse(allRepos) };
+let totals = { repositories: owned.length, contributions: calendar.totalContributions, ...analyse(allRepos) };
 let cached = null;
 try {
   cached = JSON.parse(await readFile(cachePath, 'utf8'));
@@ -629,12 +674,14 @@ if (allRepos.some((r) => r.isPrivate)) {
   console.log('Public-only token and no usable assets/stats.json cache: figures cover public repositories only.');
 }
 
+// The contribution total is cached too: a visitor run's token can count it differently.
+const contributions = totals.contributions ?? calendar.totalContributions;
 const pouches = inventoryItems(totals);
 const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
 const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
 const stats = [
   { label: 'REPOS', value: String(totals.repositories), color: P.lav },
-  { label: 'CONTRIBUTIONS', value: fmt(calendar.totalContributions).toUpperCase(), color: P.gold },
+  { label: 'CONTRIBUTIONS', value: fmt(contributions).toUpperCase(), color: P.gold },
   { label: 'LANGUAGES', value: String(langCount), color: P.green },
   { label: 'STACKS', value: String(stackCount), color: P.pink },
 ];
@@ -645,7 +692,7 @@ const files = {
   'hero.svg': heroSvg(user, stats, shown),
   'inventory.svg': inventorySvg(pouches),
   'heading-levels.svg': headingSvg('SELECT A LEVEL', `${(CONFIG.showcases || []).length} LEVELS`),
-  'quest-log.svg': questSvg(calendar),
+  'quest-log.svg': questSvg(calendar, contributions),
 };
 for (const k of Object.keys(ACTIONS)) files[`action-${k}.svg`] = buttonSvg(k, mascotState.counts[k], ACTIONS[k].mood === shown.mood);
 (CONFIG.showcases || []).forEach((sc, i) => {
@@ -661,7 +708,7 @@ for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
   versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
 }
-await writeFile(join(root, 'README.md'), readme(user, versions, shown));
+await writeFile(join(root, 'README.md'), readme(user, versions, shown, contributions));
 const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
 console.log(
   `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +

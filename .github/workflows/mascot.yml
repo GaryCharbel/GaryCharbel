@@ -1,7 +1,12 @@
 name: Mascot
 
 # A visitor pressed PET, MUSIC or NAP on the profile README, which opened a "mascot: <action>"
-# issue. Record it, redraw the cards, then thank them and close the issue.
+# issue. Record it, redraw the cards, then reply and close the issue.
+#
+# There is no concurrency group on purpose: GitHub keeps only one pending run per group and
+# cancels the rest, which would lose actions when several people click at once. Instead each run
+# publishes in a loop: start from the newest main, record, redraw, push, and redo all of it if
+# someone else pushed first.
 on:
   issues:
     types: [opened]
@@ -9,11 +14,6 @@ on:
 permissions:
   contents: write
   issues: write
-
-# Shares a queue with the daily refresh so two runs never push at once.
-concurrency:
-  group: profile-readme
-  cancel-in-progress: false
 
 jobs:
   act:
@@ -24,29 +24,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Record action
-        id: act
-        run: node scripts/mascot-action.mjs
       - name: Test
         run: node --test 'scripts/*.test.mjs'
-      - name: Generate cards
-        if: steps.act.outputs.result == 'ok'
+      - name: Record and publish
+        id: act
         env:
           # Visitors trigger this workflow, so it never gets PROFILE_TOKEN. The
           # private-inclusive figures come from assets/stats.json, which the
           # daily update-profile run refreshes with that token.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/generate.mjs
-      - name: Commit changes
-        if: steps.act.outputs.result == 'ok'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md assets
-          git diff --cached --quiet && exit 0
-          git commit -m "chore: mascot action"
-          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
-          exit 1
+          result=failed
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            : > "$RUNNER_TEMP/act.out"
+            GITHUB_OUTPUT="$RUNNER_TEMP/act.out" node scripts/mascot-action.mjs
+            r=$(sed -n 's/^result=//p' "$RUNNER_TEMP/act.out")
+            echo "action=$(sed -n 's/^action=//p' "$RUNNER_TEMP/act.out")" >> "$GITHUB_OUTPUT"
+            if [ "$r" != "ok" ]; then result=$r; break; fi
+            node scripts/generate.mjs || break
+            git add README.md assets
+            git commit -q -m "chore: mascot action"
+            if git push -q origin HEAD:main; then result=ok; break; fi
+            sleep $((attempt * 3))
+          done
+          echo "result=$result" >> "$GITHUB_OUTPUT"
       - name: Reply and close
         if: always()
         env:
@@ -58,6 +63,8 @@ jobs:
           case "$RESULT" in
             ok) msg="Thanks! **$ACTION** recorded. The mascot on the profile reacts in about a minute." ;;
             repeat) msg="You already did **$ACTION** in the last hour, so this one wasn't counted. Try another button!" ;;
-            *) msg="That title isn't one of the mascot actions (pet, music, nap), so nothing was recorded." ;;
+            busy) msg="The mascot is busy: lots of visitors this hour. Please try again a bit later!" ;;
+            invalid) msg="That title isn't one of the mascot actions (pet, music, nap), so nothing was recorded." ;;
+            *) msg="Something went wrong and **$ACTION** wasn't saved. Sorry! Please try again later." ;;
           esac
           gh issue close "$NUMBER" -R "$GITHUB_REPOSITORY" --comment "$msg"
