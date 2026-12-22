@@ -12,6 +12,9 @@ import { MOODS, loadVotes, tally } from './moods.mjs';
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
+  // Stacks shown as chips under the name, in this order (only those detected in my repos).
+  // The Stacks tile still counts all of them.
+  featuredStacks: ['Flutter', 'Spring Boot', 'Next.js', 'React', 'Node.js', 'PostgreSQL', 'Supabase', 'Docker'],
   // Repo names to pin, in order. Empty = the 4 most recently pushed public, non-fork repos.
   pinned: [],
   // Public repos never shown as pinned cards.
@@ -20,9 +23,10 @@ const CONFIG = {
   descriptions: {
     'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
   },
-  // Featured projects, shown in order under the pinned repos: a title card, a live preview and
-  // a fold-out screenshot. Images live in assets/showcase. Add an entry to feature another
-  // project; slug names its card file. mood: true adds the visitor colour vote (scripts/moods.mjs).
+  // Featured projects, shown in order under the pinned repos. Each one gets the same layout: a
+  // title card, the preview with a caption under it, and one fold-out (whatsNew, plus the still
+  // and the download link). Media live in assets/showcase and are framed by
+  // scripts/frame_media.py. slug names the card file. mood: true adds the visitor colour vote.
   showcases: [
     {
       slug: 'mascot-clock',
@@ -32,15 +36,16 @@ const CONFIG = {
       blurb: 'Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.',
       tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel'],
       // The latest release tag (e.g. v1.4.0) is added as the last chip automatically.
-      preview: 'assets/showcase/mascot-clock-live.gif', // framed by scripts/frame_gif.py
+      preview: 'assets/showcase/mascot-clock-live.webp', // mascot-clock.gif, framed with --live
       previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
-      still: 'assets/showcase/mascot-clock-desktop.png',
+      previewCaption: 'Running on my desktop: the clock, what is playing, and a visualizer tinted from the cover.',
+      still: 'assets/showcase/mascot-clock-desktop.webp',
       stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
-      stillCaption: 'See it on my vertical monitor',
+      stillCaption: 'On my vertical monitor',
       // Optional fold-out listing recent features, with one screenshot.
       whatsNew: {
         summary: "What's new in v1.4",
-        image: 'assets/showcase/mascot-clock-controls.png',
+        image: 'assets/showcase/mascot-clock-controls.webp',
         imageAlt: 'Two now-playing cards with previous, play-pause and next buttons and a progress bar',
         // Each group is a bold heading and its bullet points.
         groups: [
@@ -78,12 +83,12 @@ const CONFIG = {
       art: 'panes',
       icon: 'panes',
       palette: { shades: ['#1d3a73', '#2f5fb8', '#4d8dff', '#bcd4ff'], g: ['#8fb6ff', '#3d74e0'], accent: '#6ea2ff' },
-      preview: 'assets/showcase/personal-os-demo.webp', // docs/readme/demo.webp from the app repo
-      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, quick capture and the light theme',
+      preview: 'assets/showcase/personal-os-demo.webp', // the app's README demo, framed at 840 px
+      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, reminders, quick capture and the light theme',
       previewCaption: 'The real app on sample data, recorded from its own widget tree with its page transitions.',
       whatsNew: {
         summary: 'What it does',
-        image: 'assets/showcase/personal-os-light.png',
+        image: 'assets/showcase/personal-os-light.webp',
         imageAlt: 'Personal OS Overview in the light theme with a violet accent',
         groups: [
           {
@@ -110,7 +115,7 @@ const CONFIG = {
       tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen', 'Discord'],
       icon: 'grid',
       // No palette: the violet mood palette matches the app's look.
-      preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
+      preview: 'assets/showcase/touchbar-row.webp', // touchbar-row.gif (the app repo's row-hero.gif), framed
       previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, Discord in a call (unread dot, mic muted, channel GENERAL), the mascot and a pixel clock with red seconds below',
       previewCaption: 'My real Touch Bar, captured with screencapture -b: the left and right ends of the row.',
       whatsNew: {
@@ -621,6 +626,27 @@ ${legend}`,
   );
 }
 
+// A section heading between the README's parts: a slim dark bar (readable on GitHub's light and
+// dark themes) with an accent mark, the title, a hairline and a note. The transparent space above
+// the bar is part of the image, so sections never touch.
+function sectionSvg(title, note) {
+  const top = 20;
+  const bar = 48;
+  const y = top + 30;
+  const titleW = Math.round(title.length * 9.4);
+  const noteW = Math.round(note.length * 6.4);
+  const label = `${title}, ${note}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${top + bar}" viewBox="0 0 ${W} ${top + bar}" role="img" aria-label="${esc(label)}" font-family="${FONT}">
+<title>${esc(label)}</title>
+<rect x="0.5" y="${top + 0.5}" width="${W - 1}" height="${bar - 1}" rx="14" fill="${C.panel}" stroke="${C.border}"/>
+<rect x="20" y="${y - 12}" width="4" height="15" rx="2" fill="${C.accent}"/>
+<text x="34" y="${y}" font-size="15" font-weight="700" fill="${C.text}">${esc(title)}</text>
+<line x1="${34 + titleW + 16}" y1="${y - 5}" x2="${W - 20 - noteW - 16}" y2="${y - 5}" stroke="${C.border}" stroke-width="1"/>
+<text x="${W - 20}" y="${y}" font-size="12" fill="${C.faint}" text-anchor="end">${esc(note)}</text>
+</svg>
+`;
+}
+
 function voteUrl(key) {
   const body = 'Press Submit to vote. The card on the profile recolours in about a minute.';
   return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mood: ${key}`)}&body=${encodeURIComponent(body)}`;
@@ -647,36 +673,40 @@ ${vote}
   <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>${sc.previewCaption ? `
   <br><sub>${esc(sc.previewCaption)}</sub>` : ''}
 </div>
+${showcaseDetails(sc, link)}`;
+}
 
-${
-  sc.whatsNew
-    ? `<details>
-<summary><b>${esc(sc.whatsNew.summary)}</b></summary>
+// The one fold-out under each showcase: what's new (or what it does), its screenshot, the extra
+// still, and the download link, in that order.
+function showcaseDetails(sc, link) {
+  const wn = sc.whatsNew;
+  if (!wn && !sc.still && !sc.download) return '';
+  const parts = [];
+  if (wn?.image) parts.push(`<p align="center"><img src="${wn.image}" width="100%" alt="${esc(wn.imageAlt)}"></p>`);
+  if (wn)
+    parts.push(
+      wn.groups.map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`).join('\n\n'),
+    );
+  if (sc.still)
+    parts.push(`<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"><br><sub>${esc(sc.stillCaption)}</sub></p>`);
+  if (sc.download) parts.push(`<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>`);
+  return `
+<details>
+<summary><b>${esc(wn?.summary || `More about ${sc.title}`)}</b></summary>
 <br>
-${sc.whatsNew.image ? `<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>` : ''}
 
-${sc.whatsNew.groups
-  .map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
-  .join('\n\n')}
-${sc.download ? `\n<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>\n` : ''}</details>
+${parts.join('\n\n')}
 
-`
-    : ''
-}${
-  sc.still
-    ? `<details>
-<summary><b>${esc(sc.stillCaption)}</b></summary>
-<br>
-<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
 </details>
-`
-    : ''
-}`;
+`;
 }
 
 function readme(user, pins, v, mood) {
   const name = (user.name || user.login).trim();
-  const showcase = (CONFIG.showcases || []).map((sc) => showcaseBlock(sc, v, sc.mood ? mood : null)).join('');
+  // Showcases are separated by a blank line of space so each reads as its own block.
+  const showcase = (CONFIG.showcases || []).map((sc) => showcaseBlock(sc, v, sc.mood ? mood : null)).join('\n<br>\n');
+  const section = (key, alt) =>
+    `<div align="center">\n  <img src="assets/section-${key}.svg?v=${v[`section-${key}.svg`]}" width="100%" alt="${esc(alt)}">\n</div>\n`;
   const cards = pins
     .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg?v=${v[`pin-${i + 1}.svg`]}" width="49%" alt="${esc(r.name)}"></a>`)
     .join('\n');
@@ -685,7 +715,8 @@ function readme(user, pins, v, mood) {
   <img src="assets/header.svg?v=${v['header.svg']}" width="100%" alt="${esc(name)} (@${esc(user.login)}). ${esc(CONFIG.tagline)}">
 </div>
 
-${cards ? `<div align="center">\n${cards}\n</div>\n` : ''}${showcase}
+${cards ? `<div align="center">\n${cards}\n</div>\n` : ''}${showcase ? `${section('built', "Things I've built")}${showcase}` : ''}
+${section('activity', 'Activity')}
 <div align="center">
   <img src="assets/contributions.svg?v=${v['contributions.svg']}" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
 </div>
@@ -739,8 +770,12 @@ const stats = [
   { label: 'Stacks', value: totals.stacks.length, icon: 'stack', color: '#34c796' },
 ];
 
+const chipStacks = (CONFIG.featuredStacks || []).filter((s) => totals.stacks.includes(s));
+const showcaseCount = (CONFIG.showcases || []).length;
 const files = {
-  'header.svg': headerSvg(user, stats, totals.stacks, await fetchAvatar(user.avatarUrl)),
+  'header.svg': headerSvg(user, stats, chipStacks.length ? chipStacks : totals.stacks.slice(0, 8), await fetchAvatar(user.avatarUrl)),
+  'section-built.svg': sectionSvg("Things I've built", `${showcaseCount} project${showcaseCount === 1 ? '' : 's'}`),
+  'section-activity.svg': sectionSvg('Activity', 'last 12 months'),
   'contributions.svg': heatmapSvg(calendar),
 };
 pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
@@ -755,7 +790,7 @@ if ((CONFIG.showcases || []).some((sc) => sc.mood))
   for (const k of Object.keys(MOODS)) files[`mood-${k}.svg`] = moodChipSvg(k, mood.counts[k], k === mood.current);
 // Remove generated cards that are no longer produced (unpinned repos, dropped showcases).
 for (const name of await readdir(out))
-  if (/^(pin-\d+|showcase(-[\w-]+)?|mood-[a-z]+)\.svg$/.test(name) && !files[name]) await rm(join(out, name));
+  if (/^(pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+)\.svg$/.test(name) && !files[name]) await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
