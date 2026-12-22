@@ -1,46 +1,44 @@
 // Generates the profile README and its SVG cards from live GitHub data.
 // Usage: GH_TOKEN=<token> node scripts/generate.mjs
-// No dependencies. Edit the CONFIG block to change copy or pinned repos.
+// No dependencies. Edit the CONFIG block to change the copy, languages or projects.
 // Languages and stacks are detected from the repositories themselves (see STACK_RULES).
 
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOODS, loadVotes, tally } from './moods.mjs';
+import { ACTIONS, derive, loadState } from './mascot.mjs';
+import { N, P, doc, flipbook, icon, mood, neon, stepped, text, textWidth } from './pixel.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
-  // Repo names to pin, in order. Empty = the 4 most recently pushed public, non-fork repos.
-  pinned: [],
-  // Public repos never shown as pinned cards.
-  hidden: ['BookVoyage', 'shopify-connect'],
-  // Used only when a repo has no description on GitHub.
-  descriptions: {
-    'shopify-connect': 'Minimal scaffold for two-way stock sync between your app and Shopify.',
-  },
-  // Featured projects, shown in order under the pinned repos: a title card, a live preview and
-  // a fold-out screenshot. Images live in assets/showcase. Add an entry to feature another
-  // project; slug names its card file. mood: true adds the visitor colour vote (scripts/moods.mjs).
+  // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
+  // detected in my repos; every detected stack is shown (see ITEM for the pouches).
+  languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#'],
+  // Projects, shown as game levels in order: a level bar (title, tags, the latest release),
+  // then a big framed recording of the real app with a short caption, and one fold-out with the
+  // details, an extra still and the download link. Media live in assets/showcase and are framed
+  // by scripts/frame_media.py --pixel. slug names the card file; color tints LEVEL NN.
   showcases: [
     {
       slug: 'mascot-clock',
       repo: 'rainmeter-widget',
-      kicker: 'ON MY DESKTOP',
       title: 'Mascot Clock',
+      color: '#38c8e8',
       blurb: 'Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.',
       tags: ['Rainmeter', 'Python', 'WinRT', 'AudioLevel'],
       // The latest release tag (e.g. v1.4.0) is added as the last chip automatically.
-      preview: 'assets/showcase/mascot-clock-live.gif', // framed by scripts/frame_gif.py
+      preview: 'assets/showcase/mascot-clock-live.webp', // mascot-clock.gif, framed with --live
       previewAlt: 'Mascot Clock running: pixel clock, Spotify now playing and a live visualizer',
-      still: 'assets/showcase/mascot-clock-desktop.png',
+      previewCaption: 'Live on my desktop: the clock, what is playing, and a visualizer tinted from the cover art.',
+      still: 'assets/showcase/mascot-clock-desktop.webp',
       stillAlt: 'Mascot Clock on a vertical monitor under the crowned mascot wallpaper',
-      stillCaption: 'See it on my vertical monitor',
+      stillCaption: 'On my vertical monitor',
       // Optional fold-out listing recent features, with one screenshot.
       whatsNew: {
         summary: "What's new in v1.4",
-        image: 'assets/showcase/mascot-clock-controls.png',
+        image: 'assets/showcase/mascot-clock-controls.webp',
         imageAlt: 'Two now-playing cards with previous, play-pause and next buttons and a progress bar',
         // Each group is a bold heading and its bullet points.
         groups: [
@@ -66,24 +64,20 @@ const CONFIG = {
         ],
       },
       download: { label: 'Download the latest release', path: 'releases/latest' },
-      mood: true,
     },
     {
       slug: 'personal-os',
       repo: 'personal-os',
-      kicker: 'OPEN SOURCE  ·  DESKTOP APP',
       title: 'Personal OS',
+      color: '#6ea2ff',
       blurb: 'A local-first desktop command center for tasks, calendar and reminders, in Flutter.',
       tags: ['Flutter', 'Dart', 'SQLite', 'Riverpod'],
-      art: 'panes',
-      icon: 'panes',
-      palette: { shades: ['#1d3a73', '#2f5fb8', '#4d8dff', '#bcd4ff'], g: ['#8fb6ff', '#3d74e0'], accent: '#6ea2ff' },
-      preview: 'assets/showcase/personal-os-demo.webp', // docs/readme/demo.webp from the app repo
-      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, quick capture and the light theme',
-      previewCaption: 'The real app on sample data, recorded from its own widget tree with its page transitions.',
+      preview: 'assets/showcase/personal-os-demo.webp', // the app's README demo, framed at 840 px
+      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, reminders, projects, notes, quick capture and the light theme',
+      previewCaption: 'The real app on sample data, page transitions and all. Open source for Windows, macOS and Linux.',
       whatsNew: {
         summary: 'What it does',
-        image: 'assets/showcase/personal-os-light.png',
+        image: 'assets/showcase/personal-os-light.webp',
         imageAlt: 'Personal OS Overview in the light theme with a violet accent',
         groups: [
           {
@@ -104,15 +98,13 @@ const CONFIG = {
     {
       slug: 'touchbar-customizations',
       repo: 'macos-touchbar-customizations',
-      kicker: 'ON MY TOUCH BAR  ·  MACOS APP',
       title: 'Touchbar Customizations',
+      color: '#e8b23e',
       blurb: 'A pixel Touch Bar row in every app: launcher, Spotify, Discord, volume, clock, mascot.',
       tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen', 'Discord'],
-      icon: 'grid',
-      // No palette: the violet mood palette matches the app's look.
-      preview: 'assets/showcase/touchbar-row.gif', // assets/row-hero.gif from the app repo
-      previewAlt: 'The two ends of the Touch Bar row: ESC and the app launcher with running dots above; volume, Discord in a call (unread dot, mic muted, channel GENERAL), the mascot and a pixel clock with red seconds below',
-      previewCaption: 'My real Touch Bar, captured with screencapture -b: the left and right ends of the row.',
+      preview: 'assets/showcase/touchbar-row.webp', // the app repo's assets/row-hero.gif, split in two rows
+      previewAlt: 'The Touch Bar row in two halves: ESC and the app launcher with running dots; volume, Discord in a call (channel GENERAL), the crowned mascot and a pixel clock with red seconds',
+      previewCaption: 'My real Touch Bar, captured with screencapture -b and shown as two halves of the one row.',
       whatsNew: {
         summary: "What's new in v0.2.0",
         groups: [
@@ -269,437 +261,387 @@ function analyse(repos) {
   return { languages: [...languages].sort(), stacks };
 }
 
-// Flutter projects are mostly generated C++/CMake by size; show the language actually written.
-const BOILERPLATE = new Set(['C++', 'CMake', 'C', 'HTML', 'CSS', 'Swift', 'Kotlin', 'Objective-C']);
-function mainLanguage(repo) {
-  const langs = repo.languages.nodes;
-  return langs.find((l) => !BOILERPLATE.has(l.name)) ?? langs[0] ?? null;
-}
+// ===================================================================================== cards
+// Everything below draws the pixel cards with scripts/pixel.mjs (Silkscreen text, the crowned
+// mascot from the Touch Bar app, stepped frames) and writes the README.
 
-function wrap(text, max, maxLines) {
-  const lines = [];
-  let line = '';
-  for (const word of text.split(/\s+/)) {
-    if ((line + ' ' + word).trim().length > max) {
-      lines.push(line);
-      line = word;
-    } else line = (line + ' ' + word).trim();
-  }
-  if (line) lines.push(line);
-  if (lines.length > maxLines) {
-    lines.length = maxLines;
-    lines[maxLines - 1] = lines[maxLines - 1].replace(/[\s.,;:]+$/, '').slice(0, max - 1) + '…';
-  }
-  return lines;
-}
-
-const svg = (w, h, title, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}" font-family="${FONT}">
-<title>${esc(title)}</title>
-<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="18" fill="${C.panel}" stroke="${C.border}"/>
-${body}
-</svg>
-`;
-
-const ICONS = {
-  repo: `<path d="M6 4h11a1 1 0 0 1 1 1v14H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 17a2 2 0 0 1 2-2h11"/>`,
-  stack: `<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>`,
-  grid: `<rect x="5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1.2"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1.2"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1.2"/>`,
-  code: `<path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/>`,
-  clock: `<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>`,
-  panes: `<rect x="4.5" y="5" width="15" height="14" rx="2.5"/><path d="M9.5 5v14"/><path d="M12.5 9.5h4"/><path d="M12.5 13h4"/>`,
+const ITEM = {
+  // Languages (shown only when detected and listed in CONFIG.languages)
+  Java: { slug: 'openjdk', pouch: 'LANGUAGES' },
+  TypeScript: { slug: 'typescript', pouch: 'LANGUAGES' },
+  JavaScript: { slug: 'javascript', pouch: 'LANGUAGES' },
+  Dart: { slug: 'dart', pouch: 'LANGUAGES' },
+  Rust: { slug: 'rust', pouch: 'LANGUAGES' },
+  Python: { slug: 'python', pouch: 'LANGUAGES' },
+  Swift: { slug: 'swift', pouch: 'LANGUAGES' },
+  'C#': { label: 'C#', color: '#b98cff', pouch: 'LANGUAGES' },
+  PHP: { slug: 'php', pouch: 'LANGUAGES' },
+  Kotlin: { slug: 'kotlin', pouch: 'LANGUAGES' },
+  Go: { slug: 'go', pouch: 'LANGUAGES' },
+  'C++': { slug: 'cplusplus', pouch: 'LANGUAGES' },
+  // Stacks (every detected one is shown)
+  React: { slug: 'react', pouch: 'FRONTEND' },
+  'Next.js': { slug: 'nextdotjs', pouch: 'FRONTEND' },
+  SvelteKit: { slug: 'svelte', pouch: 'FRONTEND' },
+  'Tailwind CSS': { slug: 'tailwindcss', pouch: 'FRONTEND' },
+  Vite: { slug: 'vite', pouch: 'FRONTEND' },
+  'Spring Boot': { slug: 'springboot', pouch: 'BACKEND' },
+  'Node.js': { slug: 'nodedotjs', pouch: 'BACKEND' },
+  '.NET': { slug: 'dotnet', pouch: 'BACKEND' },
+  'Discord.js': { slug: 'discorddotjs', pouch: 'BACKEND' },
+  PostgreSQL: { slug: 'postgresql', pouch: 'DATA' },
+  MySQL: { slug: 'mysql', pouch: 'DATA' },
+  Supabase: { slug: 'supabase', pouch: 'DATA' },
+  Firebase: { slug: 'firebase', pouch: 'DATA' },
+  Flutter: { slug: 'flutter', pouch: 'MOBILE / DESKTOP' },
+  Tauri: { slug: 'tauri', pouch: 'MOBILE / DESKTOP' },
+  Docker: { slug: 'docker', pouch: 'TOOLS' },
+  Shopify: { slug: 'shopify', pouch: 'TOOLS' },
 };
-const icon = (name, x, y, size, fill) =>
-  `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.27}" fill="${fill}"/>
-<g transform="translate(${x + (size - 24) / 2} ${y + (size - 24) / 2})" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</g>`;
+const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP', 'TOOLS'];
+const LOGOS = JSON.parse(await readFile(new URL('./data/stack-icons.json', import.meta.url), 'utf8'));
 
-// SVGs shown through <img> cannot load external files, so the avatar is embedded.
-async function fetchAvatar(url) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const type = res.headers.get('content-type') || 'image/png';
-    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
-  } catch (err) {
-    console.warn(`Could not download the avatar (${err.message}); the header will be generated without it.`);
-    return null;
-  }
+// Dark brand colours are lifted toward white so every logo reads on the dark slot.
+function readable(hex) {
+  const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  if (lum < 0.08) return P.white;
+  const t = lum < 0.3 ? 0.6 : lum < 0.5 ? 0.35 : 0;
+  return '#' + c.map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-function headerSvg(user, stats, stacks, avatar) {
-  const pad = 32;
-  const av = 88;
-  const tx = avatar ? pad + av + 22 : pad;
-  const picture = avatar
-    ? `<clipPath id="av"><rect x="${pad}" y="32" width="${av}" height="${av}" rx="24"/></clipPath>
-<image href="${avatar}" x="${pad}" y="32" width="${av}" height="${av}" clip-path="url(#av)" preserveAspectRatio="xMidYMid slice"/>
-<rect x="${pad}" y="32" width="${av}" height="${av}" rx="24" fill="none" stroke="${C.border}" stroke-width="1.5"/>`
-    : '';
-  let chips = '';
-  let cx = pad;
-  let cy = 142;
-  for (const stack of stacks) {
-    const w = Math.round(stack.length * 6.7 + 22);
-    if (cx + w > W - pad) {
-      cx = pad;
-      cy += 32;
-    }
-    chips += `<rect x="${cx}" y="${cy}" width="${w}" height="24" rx="12" fill="${C.card}" stroke="${C.border}"/>
-<text x="${cx + w / 2}" y="${cy + 16.5}" font-size="11.5" font-weight="600" fill="${C.muted}" text-anchor="middle">${esc(stack)}</text>\n`;
-    cx += w + 8;
-  }
-  const ty = (stacks.length ? cy + 24 : 118) + 24;
-  const gap = 14;
-  const tw = (W - pad * 2 - gap * 3) / 4;
-  const tiles = stats
-    .map((s, i) => {
-      const x = pad + i * (tw + gap);
-      return `<g class="rise" style="animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"><rect x="${x}" y="${ty}" width="${tw}" height="68" rx="14" fill="${C.card}"/>
-${icon(s.icon, x + 14, ty + 14, 40, s.color)}
-<text x="${x + 66}" y="${ty + 29}" font-size="12" fill="${C.muted}">${esc(s.label)}</text>
-<text x="${x + 66}" y="${ty + 54}" font-size="21" font-weight="700" fill="${C.text}">${esc(fmt(s.value))}</text></g>`;
-    })
-    .join('\n');
-  const name = (user.name || user.login).trim();
-  // Generous width of the 14px tagline plus caret: the reveal only needs to end past the text,
-  // and the caret is part of the text, so it lands right after the last letter in any font.
-  const typeW = Math.round(CONFIG.tagline.length * 8 + 24);
-  const typeDur = Math.max(0.8, CONFIG.tagline.length * 0.045).toFixed(2);
-  return svg(
-    W,
-    ty + 68 + 32,
-    `${name} (@${user.login}): ${CONFIG.tagline}. Works with ${stacks.join(', ')}. ${stats.map((s) => `${s.label}: ${s.value}`).join(', ')}.`,
-    `${picture}
-<text x="${tx}" y="68" font-size="30" font-weight="700" fill="${C.text}">${esc(name)}</text>
-<text x="${tx}" y="92" font-size="14" font-weight="600" fill="${C.accent}">@${esc(user.login)}</text>
-<clipPath id="type"><rect x="${tx - 2}" y="98" height="24" width="0"><animate attributeName="width" from="0" to="${typeW + 4}" begin="0.3s" dur="${typeDur}s" fill="freeze"/></rect></clipPath>
-<text x="${tx}" y="115" font-size="14" fill="${C.muted}" clip-path="url(#type)">${esc(CONFIG.tagline)}<tspan class="caret" fill="${C.accent}" font-weight="700"> |</tspan></text>
-<style>
-.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.caret{animation:blink 1s steps(1,end) infinite}
-@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.rise,.caret{animation:none}}
-</style>
-${chips}${tiles}`,
-  );
+// The inventory: every item with its pouch. The HUD counts come from here, so they always match.
+function inventoryItems(totals) {
+  const langs = CONFIG.languages.filter((l) => totals.languages.includes(l) && ITEM[l]);
+  const stacks = totals.stacks.map((s) => [s, ITEM[s] ?? { label: s.slice(0, 3).toUpperCase(), color: P.lav, pouch: 'TOOLS' }]);
+  const items = [...langs.map((l) => [l, ITEM[l]]), ...stacks];
+  return POUCHES.map((p) => [p, items.filter(([, it]) => it.pouch === p)]).filter(([, list]) => list.length);
 }
 
-function pinSvg(repo) {
-  const w = 412;
-  const h = 136;
-  const lang = mainLanguage(repo);
-  const desc =
-    repo.description ||
-    CONFIG.descriptions[repo.name] ||
-    repo.languages.nodes.map((l) => l.name).slice(0, 4).join(' · ') ||
-    'No description yet.';
-  const lines = wrap(desc, 52, 2)
-    .map((l, i) => `<text x="80" y="${64 + i * 18}" font-size="12.5" fill="${C.muted}">${esc(l)}</text>`)
-    .join('\n');
-  const updated = new Date(repo.pushedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  let footer = '';
-  let fx = 24;
-  if (lang) {
-    footer += `<circle cx="${fx + 5}" cy="111" r="5" fill="${lang.color || C.accent}"/>
-<text x="${fx + 17}" y="115" font-size="12" fill="${C.muted}">${esc(lang.name)}</text>`;
-    fx += 17 + lang.name.length * 6.6 + 18;
-  }
-  if (repo.stargazerCount > 0) {
-    footer += `<path transform="translate(${fx} 103.5) scale(0.62)" fill="none" stroke="${C.muted}" stroke-width="2" stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>
-<text x="${fx + 20}" y="115" font-size="12" fill="${C.muted}">${fmt(repo.stargazerCount)}</text>`;
-  }
-  footer += `<text x="${w - 24}" y="115" font-size="12" fill="${C.faint}" text-anchor="end">Updated ${esc(updated)}</text>`;
-  return svg(
-    w,
-    h,
-    `${repo.name}: ${desc}`,
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b79cff"/><stop offset="1" stop-color="#7c4ddb"/></linearGradient></defs>
-${icon('repo', 22, 22, 44, 'url(#g)')}
-<text x="80" y="42" font-size="16" font-weight="650" fill="${C.text}">${esc(repo.name)}</text>
-${lines}
-${footer}`,
-  );
+// ---------------------------------------------------------------------------------- hero
+function moodFrames(name) {
+  const f = (m, i) => mood(m).frames[i].rect;
+  const sheetMs = (m, i, fallback) => mood(m).frames[i].durationMs || fallback;
+  if (name === 'happy')
+    return [0, 1, 2, 0, 1, 2]
+      .map((i) => ({ rect: f('happy', i), ms: 160 }))
+      .concat([{ rect: f('idle', 0), ms: 1400 }, { rect: f('idle', 1), ms: 700 }]);
+  if (name === 'music')
+    return [0, 1, 2].map((i) => ({ rect: f('music', i), ms: 150 })).concat([{ rect: f('music', 3), ms: 1700 }]);
+  if (name === 'sleep') return mood('sleep').frames.map((fr, i) => ({ rect: fr.rect, ms: sheetMs('sleep', i, 900) }));
+  // idle: breathe, then blink now and then
+  return [
+    { rect: f('idle', 0), ms: 1200 }, { rect: f('idle', 1), ms: 800 }, { rect: f('idle', 0), ms: 1200 }, { rect: f('idle', 1), ms: 800 },
+    { rect: f('idle', 0), ms: 900 }, ...mood('blink').frames.map((fr) => ({ rect: fr.rect, ms: Math.max(80, fr.durationMs * 2) })),
+    { rect: f('idle', 0), ms: 600 },
+  ];
 }
 
-// Title card for the featured project, with a pixel equalizer that echoes the widget.
-// pal: the colours of the winning mood (scripts/moods.mjs). mood: that mood's tally, or null.
-// The equalizer from the Mascot Clock visualizer. Returns where the art starts (x0), the glow
-// centre and the markup.
-function equalizerArt(pal, w) {
-  const levels = [3, 5, 4, 7, 9, 6, 8, 10, 7, 5, 8, 9, 6, 4, 6, 3];
-  const block = 6;
-  const gap = 3;
-  const x0 = w - 24 - levels.length * (block + gap) + gap;
-  const base = 114;
-  // Each column's upper blocks fade out and back in on a staggered beat, so the bars appear to
-  // rise and fall like the real visualizer. The red peak blinks once a second, like the seconds.
-  const beats = [0.9, 1.1, 0.8, 1.3, 1, 1.2, 0.85, 1.15];
-  let bars = '';
-  levels.forEach((n, i) => {
-    const keep = Math.max(2, Math.ceil(n * 0.45));
-    for (let k = 0; k < n; k++) {
-      const shade = pal.shades[Math.min(3, Math.floor((k / 10) * 4))];
-      const anim =
-        k < keep
-          ? ''
-          : ` class="eq" style="animation-duration:${beats[i % beats.length]}s;animation-delay:-${((i * 0.17 + (k - keep) * 0.06) % 1).toFixed(2)}s"`;
-      bars += `<rect x="${x0 + i * (block + gap)}" y="${base - (k + 1) * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="${shade}"${anim}/>`;
-    }
-  });
-  bars += `<rect class="peak" x="${x0 + 7 * (block + gap)}" y="${base - 11 * (block + gap) + gap}" width="${block}" height="${block}" rx="1" fill="#ff3b3b"/>`;
-  const style = `<style>
-.eq{animation-name:eq;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
-@keyframes eq{0%{opacity:1}40%{opacity:.12}70%{opacity:1}}
-.peak{animation:peak 1s steps(1,end) infinite}
-@keyframes peak{0%{opacity:1}50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.eq,.peak{animation:none}}
-</style>`;
-  return { x0, cx: x0 + (levels.length * (block + gap)) / 2, cy: base - 30, body: style + bars };
-}
-
-// A tiny app window: sidebar, a task list whose items tick off one after another, and a month
-// grid with today pulsing.
-function panesArt(pal, w) {
-  const ww = 178;
-  const wh = 96;
-  const x0 = w - 24 - ww;
-  const y0 = 18;
-  const nav = [0, 1, 2, 3]
-    .map((i) => `<rect x="${x0 + 12}" y="${y0 + 14 + i * 11}" width="${i === 0 ? 22 : 18}" height="4" rx="2" fill="${i === 0 ? pal.accent : C.faint}" opacity="${i === 0 ? 1 : 0.6}"/>`)
+// Synthwave hero: the mascot against a striped sun on a scrolling neon grid, a glowing name that
+// glitches now and then, a holographic HUD and a scanner beam. All motion is CSS and stops with
+// reduced motion.
+function heroSvg(user, stats, state) {
+  const h = 320;
+  const hz = 214; // horizon
+  const s = 7;
+  const mx = 52;
+  const my = hz - 15 * s + 6;
+  const fb = flipbook('m', moodFrames(state.mood), mx, my, s);
+  const sunCx = mx + 15 * s;
+  const sunR = 96;
+  let cuts = '';
+  for (let i = 0; i < 7; i++)
+    cuts += `<rect x="${sunCx - sunR}" y="${(hz - 64 + i * 10 + i * i * 0.6).toFixed(1)}" width="${sunR * 2}" height="${(1.5 + i * 0.9).toFixed(1)}" fill="#000"/>`;
+  const vx = sunCx + 160;
+  let rays = '';
+  for (let k = -18; k <= 18; k++) rays += `<line x1="${vx}" y1="${hz}" x2="${vx + k * 70}" y2="${h}"/>`;
+  let rows = '';
+  for (let i = 0; i < 6; i++) rows += `<rect class="row" style="animation-delay:${(i * 0.5).toFixed(1)}s" x="0" y="${hz}" width="${W}" height="1.6"/>`;
+  const stars = [[30, 24], [210, 14], [330, 40], [480, 18], [560, 60], [700, 26], [800, 70], [120, 70], [410, 92], [760, 130], [640, 110]]
+    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.41).toFixed(2)}s" x="${x}" y="${y}" width="2" height="2" fill="#fff"/>`)
     .join('');
-  const widths = [58, 70, 48, 64];
-  const rows = widths
-    .map((bw, i) => {
-      const y = y0 + 16 + i * 19;
-      const x = x0 + 52;
-      const d = `animation-delay:${(i * 0.9).toFixed(1)}s`;
-      // With reduced motion the list stands still with the first two tasks done.
-      const cls = i < 2 ? 'tick done' : 'tick';
-      return `<circle cx="${x + 4}" cy="${y}" r="4" fill="none" stroke="${pal.accent}" stroke-width="1.4"/>
-<circle class="${cls}" style="${d}" cx="${x + 4}" cy="${y}" r="4" fill="${pal.accent}"/>
-<rect x="${x + 13}" y="${y - 2.5}" width="${bw}" height="5" rx="2.5" fill="${C.muted}" opacity=".55"/>
-<rect class="${cls}" style="${d}" x="${x + 13}" y="${y - 0.5}" width="${bw}" height="1" fill="${C.text}"/>`;
+  const tx = 320;
+  const name = (user.name || user.login).trim().toUpperCase();
+  const nameScale = textWidth(name, 5) <= W - tx - 24 ? 5 : 4;
+  const tagline = CONFIG.tagline.toUpperCase();
+  const hudW = Math.max(150, ...stats.map((st) => textWidth(st.label, 2) + 28));
+  const bracket = (x, y, w, bh) =>
+    `<path fill="none" stroke="${N.cyan}" stroke-width="2" filter="url(#glow)" d="M${x} ${y + 10}V${y}H${x + 10} M${x + w - 10} ${y}H${x + w}V${y + 10} M${x} ${y + bh - 10}V${y + bh}H${x + 10} M${x + w - 10} ${y + bh}H${x + w}V${y + bh - 10}"/>`;
+  const hud = stats
+    .map((st, i) => {
+      const x = tx + (i % 2) * (hudW + 16);
+      const y = 150 + Math.floor(i / 2) * 64;
+      return `<rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.sky}" opacity=".82"/><rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.cyan}" opacity=".07"/>${bracket(x, y, hudW, 52)}
+${text(st.label, x + 14, y + 10, 2, N.cyanDim)}<g filter="url(#glow)">${text(st.value, x + 14, y + 26, 3, st.color)}</g>`;
     })
     .join('\n');
-  let cal = '';
-  for (let r = 0; r < 5; r++)
-    for (let c = 0; c < 4; c++) {
-      const today = r === 2 && c === 1;
-      cal += `<rect${today ? ' class="today"' : ''} x="${x0 + 142 + c * 7.5}" y="${y0 + 16 + r * 8}" width="5" height="5" rx="1.2" fill="${today ? pal.accent : C.faint}" opacity="${today ? 1 : 0.45}"/>`;
-    }
+  let hearts = '';
+  for (let i = 0; i < 5; i++) hearts += icon('heart', mx + i * 22, 250, 3, i < state.hearts ? N.mag : '#3a2048');
   const style = `<style>
-.tick{opacity:0;animation:tick 5.4s infinite}
-@keyframes tick{0%,12%{opacity:0}18%,88%{opacity:1}96%,100%{opacity:0}}
-.today{animation:today 1.6s ease-in-out infinite}
-@keyframes today{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.tick,.today{animation:none}.done{opacity:1}}
+${fb.style}.tw{opacity:.2;animation:tw 2.8s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
+.row{fill:${N.mag};opacity:0;animation:row 3s cubic-bezier(.55,0,1,.45) infinite}
+@keyframes row{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(${h - hz}px);opacity:.9}}
+.sweep{animation:sweep 5s linear infinite}@keyframes sweep{from{transform:translateY(-60px)}to{transform:translateY(${h}px)}}
+.gc,.gm{opacity:0;animation:glitch 4.5s steps(1,end) infinite}.gm{animation-delay:.05s}
+@keyframes glitch{0%,88%,100%{opacity:0;transform:none}89%{opacity:.85;transform:translate(-3px,1px)}91%{opacity:.85;transform:translate(3px,-1px)}93%{opacity:0}95%{opacity:.7;transform:translate(-2px,0)}96%{opacity:0}}
+.nm{animation:jit 4.5s steps(1,end) infinite}@keyframes jit{0%,88%,100%{transform:none}89%{transform:translate(1px,0)}91%{transform:translate(-1px,0)}93%{transform:none}}
+.blink{animation:blink 1.2s step-end infinite}@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tw,.row,.sweep,.gc,.gm,.nm,.blink{animation:none}.sweep{display:none}}
 </style>`;
-  const body = `${style}<rect x="${x0}" y="${y0}" width="${ww}" height="${wh}" rx="11" fill="${C.card}" stroke="${pal.accent}" stroke-opacity=".35"/>
-<rect x="${x0 + 6}" y="${y0 + 6}" width="36" height="${wh - 12}" rx="7" fill="#ffffff" opacity=".04"/>
-<rect x="${x0 + 136}" y="${y0 + 6}" width="36" height="${wh - 12}" rx="7" fill="#ffffff" opacity=".04"/>
-${nav}
-${rows}
-${cal}`;
-  return { x0, cx: x0 + ww / 2, cy: y0 + wh / 2, body };
+  const body = `<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a"/><stop offset=".7" stop-color="#1b0a3d"/><stop offset="1" stop-color="#3a0d4f"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.gold}"/><stop offset=".55" stop-color="#ff6a7a"/><stop offset="1" stop-color="${N.mag}"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0638"/><stop offset="1" stop-color="#07021a"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.cyan}" stop-opacity="0"/><stop offset=".5" stop-color="${N.cyan}" stop-opacity=".12"/><stop offset="1" stop-color="${N.cyan}" stop-opacity="0"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="${N.mag}" stop-opacity=".55"/><stop offset="1" stop-color="${N.mag}" stop-opacity="0"/></radialGradient>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+<mask id="sunmask"><rect width="${W}" height="${h}" fill="#fff"/>${cuts}</mask>
+<clipPath id="frame"><path d="${stepped(0, 0, W, h, 4)}"/></clipPath>
+<clipPath id="ground"><rect x="0" y="${hz}" width="${W}" height="${h - hz}"/></clipPath>
+</defs>
+${style}${fb.defs}
+<g clip-path="url(#frame)">
+<rect width="${W}" height="${h}" fill="url(#sky)"/>
+${stars}
+<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR + 40}" fill="url(#halo)"/>
+<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR}" fill="url(#sun)" mask="url(#sunmask)"/>
+<rect x="0" y="${hz}" width="${W}" height="${h - hz}" fill="url(#floor)"/>
+<g clip-path="url(#ground)" stroke="${N.mag}" stroke-width="1.2" opacity=".55" filter="url(#glow)">${rays}</g>
+<g clip-path="url(#ground)" filter="url(#glow)">${rows}</g>
+<rect x="0" y="${hz - 1}" width="${W}" height="2" fill="${N.mag}" filter="url(#glow)"/>
+<ellipse cx="${sunCx}" cy="${hz + 8}" rx="${12 * s}" ry="6" fill="${N.cyan}" opacity=".35" filter="url(#soft)"/>
+${fb.body}
+<rect x="${mx - 8}" y="240" width="200" height="66" fill="${N.sky}" opacity=".55"/>
+${hearts}${text(state.word, mx + 116, 252, 2, state.color)}
+${text(state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET', mx, 282, 2, N.dim)}
+${text('PLAYER 1', tx, 30, 2, N.cyanDim)}
+<g class="gc">${text(name, tx, 48, nameScale, N.cyan)}</g><g class="gm">${text(name, tx, 48, nameScale, N.mag)}</g>
+<g class="nm" filter="url(#glow)">${text(name, tx, 48, nameScale, N.white)}</g>
+${text(tagline, tx, 92, textWidth(tagline, 3) <= W - tx - 24 ? 3 : 2, N.lav)}
+<g class="blink">${text('PRESS START', tx, 116, 2, N.gold)}</g>
+${hud}
+<rect class="sweep" x="0" y="0" width="${W}" height="60" fill="url(#beam)"/>
+</g>
+<path fill="none" stroke="${N.cyan}" stroke-width="2" opacity=".85" filter="url(#glow)" d="${stepped(1, 1, W - 2, h - 2, 4)}"/>`;
+  return doc(W, h, `${user.name || user.login} (@${user.login}): ${CONFIG.tagline}. ${stats.map((st) => `${st.label.toLowerCase()} ${st.value}`).join(', ')}. The mascot is ${state.word.toLowerCase()}.`, body);
 }
 
-function showcaseSvg(sc, pal, mood, release) {
-  const w = W;
-  const h = 132;
-  const art = sc.art === 'panes' ? panesArt(pal, w) : equalizerArt(pal, w);
-  const x0 = art.x0;
-  const chipWidth = (t) => Math.round(t.length * 6.9 + 20);
-  // The release chip always shows: room for it is kept, and other tags give way first.
-  const reserve = release ? chipWidth(release) + 8 : 0;
-  let tx = 80;
-  const tags = sc.tags.filter((t) => {
-    const fits = tx + chipWidth(t) <= x0 - 24 - reserve;
-    if (fits) tx += chipWidth(t) + 8;
-    return fits;
-  });
-  if (release) tags.push(release);
-  const chips = tags
-    .map((t, i) => {
-      const cw = Math.round(t.length * 6.9 + 20);
-      if (i === 0) tx = 80;
-      const chip = `<rect x="${tx}" y="92" width="${cw}" height="22" rx="11" fill="${C.card}" stroke="${C.border}"/>
-<text x="${tx + cw / 2}" y="107" font-size="11.5" fill="${C.muted}" text-anchor="middle">${esc(t)}</text>`;
-      tx += cw + 8;
-      return chip;
-    })
-    .join('\n');
-  return svg(
-    w,
-    h,
-    `${sc.title}: ${sc.blurb}`,
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.g[0]}"/><stop offset="1" stop-color="${pal.g[1]}"/></linearGradient>
-<radialGradient id="glow" cx="${art.cx}" cy="${art.cy}" r="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${pal.accent}" stop-opacity="0"/></radialGradient>
-<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${pal.accent}" stop-opacity=".05"/><stop offset=".75" stop-color="${pal.accent}" stop-opacity=".35"/><stop offset="1" stop-color="${pal.accent}" stop-opacity=".7"/></linearGradient></defs>
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17.5" fill="url(#glow)"/>
-<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="18" fill="none" stroke="url(#edge)"/>
-${icon(sc.icon || 'clock', 22, 24, 44, 'url(#g)')}
-<text x="80" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="${pal.accent}">${esc(sc.kicker)}${mood ? `  ·  MOOD: ${esc(MOODS[mood.current].label.toUpperCase())}` : ''}</text>
-<text x="80" y="58" font-size="18" font-weight="650" fill="${C.text}">${esc(sc.title)}</text>
-<text x="80" y="79" font-size="12.5" fill="${C.muted}">${esc(wrap(sc.blurb, 88, 1)[0] || '')}</text>
+// ----------------------------------------------------------------------------- inventory
+function inventorySvg(pouches) {
+  if (!pouches.length) return doc(W, 60, 'Inventory: empty', `${neon(0, 0, W, 60, 5)}${text('INVENTORY EMPTY', 28, 24, 3, N.dim)}`);
+  const slot = 52;
+  const gap = 6;
+  const perRow = 6;
+  const colW = 384;
+  const colX = [28, 28 + colW + 16];
+  const top = 56;
+  let body = '';
+  let y = top;
+  const pos = [];
+  // The first pouch (languages) spans the full width; the others sit in pairs.
+  const rows = [[pouches[0]], ...Array.from({ length: Math.ceil((pouches.length - 1) / 2) }, (_, i) => pouches.slice(1 + i * 2, 3 + i * 2))];
+  for (const pair of rows) {
+    const full = pair.length === 1 && pair === rows[0];
+    const per = full ? 13 : perRow;
+    const rowH = Math.max(...pair.map(([, list]) => 32 + Math.ceil(list.length / per) * (slot + gap) + 8));
+    pair.forEach(([label, list], j) => {
+      const x0 = colX[j];
+      const pw = full ? colW * 2 + 16 : colW;
+      body += neon(x0, y, pw, rowH, 3, { stroke: N.mag, opacity: 0.55, width: 1.5, glow: false });
+      body += text(label, x0 + 14, y + 12, 2, N.gold) + text(String(list.length), x0 + pw - 14, y + 12, 2, N.dim, { anchor: 'end' });
+      list.forEach(([name, it], k) => {
+        const x = x0 + 12 + (k % per) * (slot + gap);
+        const sy = y + 32 + Math.floor(k / per) * (slot + gap);
+        pos.push([x, sy]);
+        body += neon(x, sy, slot, slot, 3, { stroke: N.cyan, fill: '#06021a', opacity: 0.35, width: 1.5, glow: false });
+        const logo = it.slug && LOGOS[it.slug];
+        if (logo) {
+          const sz = 26;
+          body += `<path transform="translate(${x + (slot - sz) / 2} ${sy + (slot - sz) / 2}) scale(${sz / 24})" shape-rendering="geometricPrecision" fill="${readable(logo.hex)}" d="${logo.path}"/>`;
+        } else {
+          body += text(it.label ?? name, x + slot / 2, sy + slot / 2 - 5, 2, it.color ?? N.lav, { anchor: 'middle' });
+        }
+      });
+    });
+    y += rowH + 10;
+  }
+  const h = y + 10;
+  const total = pouches.reduce((n, [, l]) => n + l.length, 0);
+  const cursor = `<g class="cur" filter="url(#glow)"><path fill="${N.gold}" d="M0 0h12v4H4v8H0z M${slot + 8} 0h-12v4h8v8h4z M0 ${slot + 8}h12v-4H4v-8H0z M${slot + 8} ${slot + 8}h-12v-4h8v-8h4z"/></g>`;
+  // The cursor hops from item to item, like browsing a game's item menu.
+  const n = pos.length;
+  const keys = pos.map(([x, py], i) => `${((i / n) * 100).toFixed(3)}%{transform:translate(${x - 4}px,${py - 4}px)}`).join('');
+  const style = `<style>.cur{transform:translate(${pos[0][0] - 4}px,${pos[0][1] - 4}px);animation:cur ${(n * 0.7).toFixed(1)}s step-end infinite}@keyframes cur{${keys}}@media (prefers-reduced-motion:reduce){.cur{animation:none}}</style>`;
+  const label = `Inventory, ${total} items. ` + pouches.map(([p, l]) => `${p.toLowerCase()}: ${l.map(([nm]) => nm).join(', ')}`).join('; ') + '.';
+  return doc(W, h, label, `${style}
+${neon(0, 0, W, h, 5)}
+<g filter="url(#glow)">${text('INVENTORY', 28, 22, 3, N.white)}</g>${text(`${total} ITEMS`, W - 28, 24, 2, N.cyanDim, { anchor: 'end' })}
+${body}${cursor}`);
+}
+
+// ------------------------------------------------------------------------- action buttons
+function buttonSvg(key, count, active) {
+  const a = ACTIONS[key];
+  const w = 200;
+  const h = 56;
+  const body = `${neon(0, 0, w, h, 4, { stroke: active ? N.mag : N.cyan, opacity: active ? 1 : 0.8 })}
+<g${active ? ' filter="url(#glow)"' : ''}>${icon(a.icon, 18, 18, 3, active ? N.mag : N.cyan)}</g>${text(a.label, 48, 20, 3, N.white)}${text(String(count), w - 18, 22, 2, N.dim, { anchor: 'end' })}`;
+  return doc(w, h, `${a.label}: ${count}`, body);
+}
+
+// ---------------------------------------------------------------------------- level bars
+function levelSvg(sc, n, release) {
+  const h = 92;
+  const play = 'PLAY >';
+  const pw = textWidth(play, 3) + 36;
+  const room = W - pw - 48; // everything left of the PLAY button
+  // The release chip always shows: other tags give way first when space runs out.
+  const chipW = (t) => textWidth(t.toUpperCase(), 2) + 20;
+  const keep = [];
+  let used = 28 + (release ? chipW(release) + 8 : 0);
+  for (const t of sc.tags) {
+    if (used + chipW(t) > room) break;
+    keep.push(t);
+    used += chipW(t) + 8;
+  }
+  if (release) keep.push(release);
+  let x = 28;
+  let chips = '';
+  for (const t of keep.map((t) => t.toUpperCase())) {
+    chips += neon(x, 52, chipW(t), 26, 2, { stroke: N.cyan, opacity: 0.45, width: 1.5, glow: false, fill: '#06021a' }) + text(t, x + 10, 60, 2, N.lav);
+    x += chipW(t) + 8;
+  }
+  const lvl = `LEVEL ${String(n).padStart(2, '0')}`;
+  const titleX = 28 + textWidth(lvl, 2) + 16;
+  const title = sc.title.toUpperCase();
+  const ts = [4, 3, 2].find((sz) => titleX + textWidth(title, sz) <= room) ?? 2;
+  const body = `${neon(0, 0, W, h, 5)}
+${text(lvl, 28, 18, 2, sc.color)}<g filter="url(#glow)">${text(title, titleX, 18 - (ts - 2) * 2, ts, N.white)}</g>
 ${chips}
-${art.body}`,
-  );
+${neon(W - pw - 24, 26, pw, 42, 4, { stroke: N.mag })}<g class="blink" filter="url(#glow)">${text(play, W - pw / 2 - 24, 40, 3, N.gold, { anchor: 'middle' })}</g>
+<style>.blink{animation:blink 1.4s step-end infinite}@keyframes blink{70%{opacity:.35}}@media (prefers-reduced-motion:reduce){.blink{animation:none}}</style>`;
+  return doc(W, h, `Level ${n}: ${sc.title}. ${sc.blurb}`, body);
 }
 
-// A vote button for one mood: colour dot, name and vote count. The winning mood is outlined.
-function moodChipSvg(key, count, active) {
-  const m = MOODS[key];
-  const w = 132;
-  const h = 36;
-  const votes = `${count} vote${count === 1 ? '' : 's'}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Vote ${esc(m.label)}: ${votes}" font-family="${FONT}">
-<title>Vote ${esc(m.label)}: ${votes}</title>
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="${C.panel}" stroke="${active ? m.accent : C.border}" stroke-width="${active ? 2 : 1}"/>
-${active ? `<rect class="pulse" x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="${m.accent}" fill-opacity=".12" stroke="${m.accent}" stroke-width="2"/>
-<style>.pulse{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:.15}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.pulse{animation:none}}</style>` : ''}
-<rect x="14" y="12" width="12" height="12" rx="2" fill="${m.shades[2]}"/><rect x="14" y="12" width="6" height="6" rx="1" fill="${m.shades[3]}" opacity=".7"/>
-<text x="34" y="22.5" font-size="13" font-weight="650" fill="${C.text}">${esc(m.label)}</text>
-<text x="${w - 14}" y="22.5" font-size="11.5" fill="${C.muted}" text-anchor="end">${votes}</text>
-</svg>
-`;
+// ------------------------------------------------------------------------------ headings
+function headingSvg(title, note) {
+  const h = 60;
+  const body = `${neon(0, 14, W, 46, 4)}
+<g filter="url(#glow)">${icon('heart', 22, 28, 3, N.mag)}${text(title, 52, 31, 3, N.white)}</g>${text(note, W - 24, 33, 2, N.cyanDim, { anchor: 'end' })}`;
+  return doc(W, h, `${title}, ${note}`, body);
 }
 
-function heatmapSvg(calendar) {
-  const pad = 24;
-  const cell = 12;
-  const step = 15;
+// ----------------------------------------------------------------------------- quest log
+function questSvg(calendar, contributions) {
   const weeks = calendar.weeks;
-  const gx = Math.round((W - (weeks.length * step - (step - cell))) / 2);
-  const gy = 82;
-  const counts = weeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount)).filter((n) => n > 0).sort((a, b) => a - b);
-  const q = (p) => counts[Math.min(counts.length - 1, Math.floor(counts.length * p))] ?? 0;
+  const cell = 11;
+  const step = 14;
+  const gx = (W - weeks.length * step + 3) / 2;
+  const gy = 78;
+  const h = gy + 7 * step + 46;
+  const counts = weeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount)).filter((c) => c > 0).sort((a, b) => a - b);
+  const q = (p) => counts[Math.floor(p * (counts.length - 1))] ?? 1;
   const cuts = [q(0.25), q(0.5), q(0.75)];
-  const level = (n) => (n === 0 ? 0 : n <= cuts[0] ? 1 : n <= cuts[1] ? 2 : n <= cuts[2] ? 3 : 4);
-
-  let cells = '';
+  const level = (c) => (c === 0 ? 0 : c <= cuts[0] ? 1 : c <= cuts[1] ? 2 : c <= cuts[2] ? 3 : 4);
+  const heat = ['#150a30', '#3b1466', '#8a1f8f', N.mag, N.cyan];
+  const by = heat.map(() => []);
   let months = '';
   let lastMonth = -1;
-  let lastLabelX = -100;
-  weeks.forEach((week, wi) => {
-    const first = new Date(week.contributionDays[0].date + 'T00:00:00Z');
-    const x = gx + wi * step;
-    if (first.getUTCMonth() !== lastMonth) {
+  weeks.forEach((w, wi) => {
+    const first = new Date(w.contributionDays[0].date + 'T00:00:00Z');
+    if (first.getUTCMonth() !== lastMonth && first.getUTCDate() <= 7 && wi < weeks.length - 2) {
       lastMonth = first.getUTCMonth();
-      if (x - lastLabelX > 34 && wi < weeks.length - 2) {
-        months += `<text x="${x}" y="${gy - 10}" font-size="11" fill="${C.faint}">${first.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</text>`;
-        lastLabelX = x;
-      }
+      months += text(first.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(), gx + wi * step, gy - 18, 2, N.dim);
     }
-    for (const day of week.contributionDays) {
-      const dow = new Date(day.date + 'T00:00:00Z').getUTCDay();
-      cells += `<rect class="d" style="animation-delay:${(wi * 0.018 + dow * 0.01).toFixed(3)}s" x="${x}" y="${gy + dow * step}" width="${cell}" height="${cell}" rx="3.5" fill="${C.heat[level(day.contributionCount)]}"/>`;
+    for (const d of w.contributionDays) {
+      const dow = new Date(d.date + 'T00:00:00Z').getUTCDay();
+      by[level(d.contributionCount)].push(`M${gx + wi * step} ${gy + dow * step}h${cell}v${cell}h${-cell}z`);
     }
   });
-
-  const ly = gy + 7 * step + 12;
-  const lx = W - pad - 5 * step - 38;
-  const legend =
-    `<text x="${lx - 8}" y="${ly + 10}" font-size="11" fill="${C.faint}" text-anchor="end">Less</text>` +
-    C.heat.map((c, i) => `<rect x="${lx + i * step}" y="${ly}" width="${cell}" height="${cell}" rx="3.5" fill="${c}"/>`).join('') +
-    `<text x="${lx + 5 * step + 5}" y="${ly + 10}" font-size="11" fill="${C.faint}">More</text>`;
-  const total = calendar.totalContributions.toLocaleString('en-US');
-  return svg(
-    W,
-    ly + cell + 24,
-    `${total} contributions in the last year`,
-    `<style>
-.d{animation:pop .45s ease-out both}
-@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
-.d{transform-box:fill-box;transform-origin:center}
-@media (prefers-reduced-motion:reduce){.d{animation:none}}
-</style>
-<text x="${pad + 4}" y="44" font-size="16" font-weight="650" fill="${C.text}">${total} <tspan fill="${C.muted}" font-weight="400">contributions in the last year</tspan></text>
-${months}
-${cells}
-${legend}`,
-  );
+  // The busiest days glow.
+  const cells = by.map((d, i) => (d.length ? `<path fill="${heat[i]}"${i >= 3 ? ' filter="url(#glow)"' : ''} d="${d.join('')}"/>` : '')).join('');
+  const total = contributions.toLocaleString('en-US');
+  let legend = '';
+  heat.forEach((c, i) => (legend += `<path fill="${c}" d="M${W - 150 + i * 16} ${h - 30}h${cell}v${cell}h${-cell}z"/>`));
+  const body = `${neon(0, 0, W, h, 5)}
+<g filter="url(#glow)">${text('QUEST LOG', 28, 22, 3, N.white)}</g>${text(`${total} CONTRIBUTIONS IN THE LAST YEAR`, W - 28, 24, 2, N.gold, { anchor: 'end' })}
+${months}${cells}
+${text('LESS', W - 200, h - 28, 2, N.dim)}${legend}${text('MORE', W - 66, h - 28, 2, N.dim)}`;
+  return doc(W, h, `${total} contributions in the last year`, body);
 }
 
-function voteUrl(key) {
-  const body = 'Press Submit to vote. The card on the profile recolours in about a minute.';
-  return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mood: ${key}`)}&body=${encodeURIComponent(body)}`;
+// --------------------------------------------------------------------------------- README
+function actionUrl(key) {
+  const body = 'Press Submit. The mascot on the profile reacts in about a minute.';
+  return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mascot: ${key}`)}&body=${encodeURIComponent(body)}`;
 }
 
-function showcaseBlock(sc, v, mood) {
-  const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
-  const vote = mood
-    ? `
-<p align="center"><sub>Pick the clock's mood. Each button opens an issue: press <b>Submit</b> and the card above recolours in about a minute.</sub></p>
-<p align="center">
-${Object.keys(MOODS)
-  .map((k) => `  <a href="${voteUrl(k)}"><img src="assets/mood-${k}.svg?v=${v[`mood-${k}.svg`]}" height="36" alt="Vote ${esc(MOODS[k].label)}"></a>`)
-  .join('\n')}
-</p>
-`
-    : '';
-  return `
-<div align="center">
-  <a href="${link}"><img src="assets/showcase-${sc.slug}.svg?v=${v[`showcase-${sc.slug}.svg`]}" width="100%" alt="${esc(sc.title)}: ${esc(sc.blurb)}"></a>
-</div>
-${vote}
-<div align="center">
-  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>${sc.previewCaption ? `
-  <br><sub>${esc(sc.previewCaption)}</sub>` : ''}
-</div>
-
-${
-  sc.whatsNew
-    ? `<details>
-<summary><b>${esc(sc.whatsNew.summary)}</b></summary>
+function details(sc, link) {
+  const wn = sc.whatsNew;
+  if (!wn && !sc.still && !sc.download) return '';
+  const parts = [];
+  if (wn?.image) parts.push(`<p align="center"><img src="${wn.image}" width="100%" alt="${esc(wn.imageAlt)}"></p>`);
+  if (wn)
+    parts.push(
+      wn.groups.map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`).join('\n\n'),
+    );
+  if (sc.still)
+    parts.push(`<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"><br><sub>${esc(sc.stillCaption)}</sub></p>`);
+  if (sc.download) parts.push(`<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>`);
+  return `<details>
+<summary><b>${esc(wn?.summary || `More about ${sc.title}`)}</b></summary>
 <br>
-${sc.whatsNew.image ? `<p align="center"><img src="${sc.whatsNew.image}" width="100%" alt="${esc(sc.whatsNew.imageAlt)}"></p>` : ''}
 
-${sc.whatsNew.groups
-  .map((g) => `${g.title ? `**${esc(g.title)}**\n\n` : ''}${g.points.map((pt) => `- ${esc(pt)}`).join('\n')}`)
-  .join('\n\n')}
-${sc.download ? `\n<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>\n` : ''}</details>
+${parts.join('\n\n')}
 
-`
-    : ''
-}${
-  sc.still
-    ? `<details>
-<summary><b>${esc(sc.stillCaption)}</b></summary>
-<br>
-<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"></p>
 </details>
-`
-    : ''
-}`;
+`;
 }
 
-function readme(user, pins, v, mood) {
-  const name = (user.name || user.login).trim();
-  const showcase = (CONFIG.showcases || []).map((sc) => showcaseBlock(sc, v, sc.mood ? mood : null)).join('');
-  const cards = pins
-    .map((r, i) => `  <a href="${r.url}"><img src="assets/pin-${i + 1}.svg?v=${v[`pin-${i + 1}.svg`]}" width="49%" alt="${esc(r.name)}"></a>`)
+function readme(user, v, state, contributions) {
+  const img = (file, alt, width = '100%') => `<img src="assets/${file}?v=${v[file]}" width="${width}" alt="${esc(alt)}">`;
+  const buttons = Object.keys(ACTIONS)
+    .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '200')}</a>`)
     .join('\n');
+  const levels = (CONFIG.showcases || [])
+    .map((sc) => {
+      const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
+      return `<div align="center">
+  <a href="${link}">${img(`level-${sc.slug}.svg`, `${sc.title}: ${sc.blurb}`)}</a>
+  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
+  <sub>${esc(sc.previewCaption)}</sub>
+</div>
+
+${details(sc, link)}`;
+    })
+    .join('\n<br>\n\n');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 <div align="center">
-  <img src="assets/header.svg?v=${v['header.svg']}" width="100%" alt="${esc(name)} (@${esc(user.login)}). ${esc(CONFIG.tagline)}">
+  ${img('hero.svg', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.tagline}`)}
+  ${img('inventory.svg', 'Inventory: the languages and stacks I use')}
 </div>
 
-${cards ? `<div align="center">\n${cards}\n</div>\n` : ''}${showcase}
+<p align="center"><sub>Say hi to my mascot! Each button opens an issue: press <b>Submit</b> and it reacts on this page in about a minute.</sub></p>
+<p align="center">
+${buttons}
+</p>
+
 <div align="center">
-  <img src="assets/contributions.svg?v=${v['contributions.svg']}" width="100%" alt="${user.contributionsCollection.contributionCalendar.totalContributions} contributions in the last year">
+  ${img('heading-levels.svg', 'Select a level')}
+</div>
+
+${levels}
+<br>
+
+<div align="center">
+  ${img('quest-log.svg', `${contributions} contributions in the last year`)}
 </div>
 `;
 }
 
+// ----------------------------------------------------------------------------------- main
 const [user, allRepos] = await Promise.all([fetchUser(), fetchRepos()]);
 const owned = allRepos.filter((r) => r.owner.login === user.login);
-const candidates = owned.filter((r) => !r.isPrivate && r.name !== user.login && !(CONFIG.showcases || []).some((sc) => sc.repo === r.name) && !(CONFIG.hidden || []).includes(r.name));
-const pins = (
-  CONFIG.pinned.length
-    ? CONFIG.pinned.map((n) => candidates.find((r) => r.name === n)).filter(Boolean)
-    : candidates.filter((r) => !r.isFork)
-).slice(0, 4);
 const calendar = user.contributionsCollection.contributionCalendar;
 
 // Counting private repositories needs a token that can see them. The default Actions
@@ -708,7 +650,7 @@ const calendar = user.contributionsCollection.contributionCalendar;
 const out = join(root, 'assets');
 await mkdir(out, { recursive: true });
 const cachePath = join(out, 'stats.json');
-let totals = { repositories: owned.length, ...analyse(allRepos) };
+let totals = { repositories: owned.length, contributions: calendar.totalContributions, ...analyse(allRepos) };
 let cached = null;
 try {
   cached = JSON.parse(await readFile(cachePath, 'utf8'));
@@ -732,37 +674,43 @@ if (allRepos.some((r) => r.isPrivate)) {
   console.log('Public-only token and no usable assets/stats.json cache: figures cover public repositories only.');
 }
 
+// The contribution total is cached too: a visitor run's token can count it differently.
+const contributions = totals.contributions ?? calendar.totalContributions;
+const pouches = inventoryItems(totals);
+const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
+const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
 const stats = [
-  { label: 'Repositories', value: totals.repositories, icon: 'repo', color: '#8b7cf6' },
-  { label: 'Contributions', value: calendar.totalContributions, icon: 'grid', color: '#ec5f9c' },
-  { label: 'Languages', value: totals.languages.length, icon: 'code', color: '#38b6e8' },
-  { label: 'Stacks', value: totals.stacks.length, icon: 'stack', color: '#34c796' },
+  { label: 'REPOS', value: String(totals.repositories), color: P.lav },
+  { label: 'CONTRIBUTIONS', value: fmt(contributions).toUpperCase(), color: P.gold },
+  { label: 'LANGUAGES', value: String(langCount), color: P.green },
+  { label: 'STACKS', value: String(stackCount), color: P.pink },
 ];
+const mascotState = await loadState(join(out, 'mascot.json'));
+const shown = derive(mascotState);
 
 const files = {
-  'header.svg': headerSvg(user, stats, totals.stacks, await fetchAvatar(user.avatarUrl)),
-  'contributions.svg': heatmapSvg(calendar),
+  'hero.svg': heroSvg(user, stats, shown),
+  'inventory.svg': inventorySvg(pouches),
+  'heading-levels.svg': headingSvg('SELECT A LEVEL', `${(CONFIG.showcases || []).length} LEVELS`),
+  'quest-log.svg': questSvg(calendar, contributions),
 };
-pins.forEach((r, i) => (files[`pin-${i + 1}.svg`] = pinSvg(r)));
-const votes = await loadVotes(join(out, 'mood.json'));
-const mood = { ...tally(votes), recent: votes.recent };
-for (const sc of CONFIG.showcases || []) {
-  const pal = sc.mood ? MOODS[mood.current] : sc.palette || MOODS.violet;
+for (const k of Object.keys(ACTIONS)) files[`action-${k}.svg`] = buttonSvg(k, mascotState.counts[k], ACTIONS[k].mood === shown.mood);
+(CONFIG.showcases || []).forEach((sc, i) => {
   const release = owned.find((r) => r.name === sc.repo)?.latestRelease?.tagName;
-  files[`showcase-${sc.slug}.svg`] = showcaseSvg(sc, pal, sc.mood ? mood : null, release);
-}
-if ((CONFIG.showcases || []).some((sc) => sc.mood))
-  for (const k of Object.keys(MOODS)) files[`mood-${k}.svg`] = moodChipSvg(k, mood.counts[k], k === mood.current);
-// Remove generated cards that are no longer produced (unpinned repos, dropped showcases).
+  files[`level-${sc.slug}.svg`] = levelSvg(sc, i + 1, release);
+});
+// Remove cards that are no longer produced (older layouts, dropped showcases).
 for (const name of await readdir(out))
-  if (/^(pin-\d+|showcase(-[\w-]+)?|mood-[a-z]+)\.svg$/.test(name) && !files[name]) await rm(join(out, name));
+  if (/^(header|contributions|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
+    await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
   versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
 }
-await writeFile(join(root, 'README.md'), readme(user, pins, versions, mood));
+await writeFile(join(root, 'README.md'), readme(user, versions, shown, contributions));
+const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
 console.log(
-  `Wrote README.md and ${Object.keys(files).length} cards for @${user.login}: ${totals.repositories} repositories, ` +
-    `${totals.languages.length} languages, ${totals.stacks.length} stacks.`,
+  `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +
+    `${langCount} languages, ${stackCount} stacks; mascot ${shown.word.toLowerCase()}.`,
 );
