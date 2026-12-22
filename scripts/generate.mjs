@@ -377,6 +377,9 @@ ${text(st.label, x + 14, y + 10, 2, N.cyanDim)}<g filter="url(#glow)">${text(st.
     .join('\n');
   let hearts = '';
   for (let i = 0; i < 5; i++) hearts += icon('heart', mx + i * 22, 250, 3, i < state.hearts ? N.mag : '#3a2048');
+  // The dark plate behind the mood is as wide as its longest line, whatever the mood says.
+  const lastLine = state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET';
+  const moodW = Math.max(116 + textWidth(state.word, 2), textWidth(lastLine, 2)) + 20;
   const style = `<style>
 ${fb.style}.tw{opacity:.2;animation:tw 2.8s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
 .row{fill:${N.mag};opacity:0;animation:row 3s cubic-bezier(.55,0,1,.45) infinite}
@@ -411,9 +414,9 @@ ${stars}
 <rect x="0" y="${hz - 1}" width="${W}" height="2" fill="${N.mag}" filter="url(#glow)"/>
 <ellipse cx="${sunCx}" cy="${hz + 8}" rx="${12 * s}" ry="6" fill="${N.cyan}" opacity=".35" filter="url(#soft)"/>
 ${fb.body}
-<rect x="${mx - 8}" y="240" width="200" height="66" fill="${N.sky}" opacity=".55"/>
+<rect x="${mx - 10}" y="240" width="${moodW}" height="66" fill="${N.sky}" opacity=".62"/>
 ${hearts}${text(state.word, mx + 116, 252, 2, state.color)}
-${text(state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET', mx, 282, 2, N.dim)}
+${text(lastLine, mx, 282, 2, N.dim)}
 ${text('PLAYER 1', tx, 30, 2, N.cyanDim)}
 <g class="gc">${text(name, tx, 48, nameScale, N.cyan)}</g><g class="gm">${text(name, tx, 48, nameScale, N.mag)}</g>
 <g class="nm" filter="url(#glow)">${text(name, tx, 48, nameScale, N.white)}</g>
