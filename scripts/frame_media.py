@@ -10,6 +10,7 @@ Works for stills and animations (GIF or WebP in). Needs Pillow; run locally, not
 --quality   lossy quality, 0-100 (default 80)
 --live      draw the LIVE badge with this font (the clock uses Silkscreen)
 --no-frame  only convert and resize (for stills shown inside a fold-out)
+--pixel     a pixel-art frame instead of rounded corners: stepped corners and a thick border
 """
 import argparse
 
@@ -26,6 +27,7 @@ p.add_argument('--lossless', action='store_true')
 p.add_argument('--quality', type=int, default=80)
 p.add_argument('--live')
 p.add_argument('--no-frame', action='store_true')
+p.add_argument('--pixel', action='store_true')
 a = p.parse_args()
 
 im = Image.open(a.src)
@@ -40,15 +42,37 @@ for f in ImageSequence.Iterator(im):
     durations.append(f.info.get('duration', 100))
 
 W, H = frames[0].size
+PX, EDGE, HI = 4, (58, 39, 128, 255), (90, 63, 176, 255)  # pixel frame: step size and colours
+
+
+def stepped(d, inset, fill):
+    """A rectangle with two-step pixel corners, inset by `inset` pixels."""
+    x0, y0, x1, y1 = inset, inset, W - 1 - inset, H - 1 - inset
+    d.rectangle((x0 + 2 * PX, y0, x1 - 2 * PX, y1), fill=fill)
+    d.rectangle((x0 + PX, y0 + PX, x1 - PX, y1 - PX), fill=fill)
+    d.rectangle((x0, y0 + 2 * PX, x1, y1 - 2 * PX), fill=fill)
+
+
 mask = Image.new('L', (W, H), 0)
-ImageDraw.Draw(mask).rounded_rectangle((0, 0, W - 1, H - 1), RADIUS, fill=255)
+if a.pixel:
+    stepped(ImageDraw.Draw(mask), 0, 255)
+else:
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, W - 1, H - 1), RADIUS, fill=255)
 font = ImageFont.truetype(a.live, 8) if a.live else None
 
 out = []
 for i, fr in enumerate(frames):
     if not a.no_frame:
         d = ImageDraw.Draw(fr)
-        d.rounded_rectangle((0, 0, W - 1, H - 1), RADIUS, outline=BORDER, width=1)
+        if a.pixel:
+            # Paint the border ring: the stepped shape in the edge colour, the picture inside it.
+            inner = Image.new('L', (W, H), 0)
+            stepped(ImageDraw.Draw(inner), PX, 255)
+            ring = Image.new('RGBA', (W, H), EDGE)
+            ImageDraw.Draw(ring).rectangle((2 * PX, PX, W - 1 - 2 * PX, 2 * PX - 1), fill=HI)
+            fr.paste(ring, (0, 0), Image.composite(Image.new('L', (W, H), 0), mask, inner))
+        else:
+            d.rounded_rectangle((0, 0, W - 1, H - 1), RADIUS, outline=BORDER, width=1)
         if font:
             tw = d.textlength('LIVE', font=font)
             bw, bh = int(tw) + 26, 18
