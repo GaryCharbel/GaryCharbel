@@ -100,14 +100,24 @@ const CONFIG = {
       repo: 'macos-touchbar-customizations',
       title: 'Touchbar Customizations',
       color: '#e8b23e',
-      blurb: 'A pixel Touch Bar row in every app: launcher, Spotify, Discord, volume, clock, mascot.',
+      blurb: 'A pixel Touch Bar row in every app: launcher, Spotify with synced lyrics, Discord, clock.',
       tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen', 'Discord'],
-      preview: 'assets/showcase/touchbar-row.webp', // the app repo's assets/row-hero.gif, split in two rows
-      previewAlt: 'The Touch Bar row in two halves: ESC and the app launcher with running dots; volume, Discord in a call (channel GENERAL), the crowned mascot and a pixel clock with red seconds',
-      previewCaption: 'My real Touch Bar, captured with screencapture -b and shown as two halves of the one row.',
+      preview: 'assets/showcase/touchbar-row.webp', // app repo's row-playing, lyrics and lyrics-arabic PNGs, split in two
+      previewAlt: 'Three views of the Touch Bar row, each in two parts. First: ESC, app icons, then Spotify with an Arabic title, previous, pause and next, the crowned mascot, volume, battery and the clock. Then the lyrics view with made-up lines, the mascot singing: one in English, one in Arabic mirrored',
+      previewCaption: 'Spotify playing, then synced lyrics in English and Arabic (made-up lines). One long row, shown in two parts.',
       whatsNew: {
-        summary: "What's new in v0.2.0",
+        summary: "What's new in v0.3.0",
         groups: [
+          {
+            title: 'v0.3.0',
+            points: [
+              'Synced lyrics on the whole bar: the mascot sings each line in time with Spotify, with Arabic shown right to left',
+              'Lyrics are off by default; when on, the title, artist, album and length go to lrclib.net and nothing is saved to disk',
+              'Arabic and other non-Latin titles and artists show in the system font instead of question marks',
+              'Larger previous, play/pause and next buttons, each with its own touch area',
+              'A battery widget, and the date above the clock\'s seconds',
+            ],
+          },
           {
             title: 'v0.2.0',
             points: [
