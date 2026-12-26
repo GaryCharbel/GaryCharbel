@@ -1,6 +1,6 @@
 {
-  "repositories": 118,
-  "contributions": 2850,
+  "repositories": 119,
+  "contributions": 2874,
   "languages": [
     "Assembly",
     "Batchfile",
@@ -14,6 +14,7 @@
     "Java",
     "JavaScript",
     "Liquid",
+    "Luau",
     "Objective-C",
     "PHP",
     "PLpgSQL",
