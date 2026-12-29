@@ -89,7 +89,7 @@ const CONFIG = {
               'Native reminders with snooze that survive restarts',
               'Local-first: one SQLite file, automatic backups, no account and no telemetry',
               'Projects with progress, and Markdown notes linked to tasks and projects',
-              'In the development build: habits with streaks, a focus timer, finance with budgets per currency, and analytics',
+              'In the development build: habits with streaks, a focus timer, money in and out per currency, and analytics',
               'Next: JARVIS, an optional voice assistant',
             ],
           },
