@@ -15,7 +15,7 @@ const CONFIG = {
   tagline: 'Full Stack Software Engineer',
   // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
   // detected in my repos; every detected stack is shown (see ITEM for the pouches).
-  languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#'],
+  languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#', 'Luau'],
   // Projects, shown as game levels in order: a level bar (title, tags, the latest release),
   // then a big framed recording of the real app with a short caption, and one fold-out with the
   // details, an extra still and the download link. Media live in assets/showcase and are framed
@@ -142,6 +142,15 @@ const CONFIG = {
       download: { label: 'Download the latest release', path: 'releases/latest' },
     },
   ],
+  // Locked levels: projects still in planning or early development, shown as compact cards with a
+  // padlock, the status and a small pixel scene (art: mascot | chess | mountain | dashboard).
+  // Move one to showcases once it has a release and real screenshots.
+  upcoming: [
+    { slug: 'overlook', repo: 'overlook', title: 'Overlook', status: 'In development', art: 'dashboard', blurb: 'A read-only dashboard for your Git repos' },
+    { slug: 'kinglet', repo: 'kinglet', title: 'Kinglet', status: 'In planning', art: 'mascot', blurb: 'A crowned pixel pet for your browser' },
+    { slug: 'chained-together', repo: 'roblox-chained-together', title: 'Chained Together', status: 'In planning', art: 'mountain', blurb: 'Co-op climbing, chained by physics' },
+    { slug: 'chess-gpt', repo: 'chess-gpt', title: 'chess-gpt', status: 'In planning', art: 'chess', blurb: 'A transformer that learns chess' },
+  ],
 };
 
 const C = {
@@ -203,6 +212,7 @@ async function fetchRepos() {
         languages(first:15,orderBy:{field:SIZE,direction:DESC}){nodes{name color}}
         ${blob('pkg', 'package.json')} ${blob('pub', 'pubspec.yaml')} ${blob('pom', 'pom.xml')}
         ${blob('gradle', 'build.gradle')} ${blob('cargo', 'Cargo.toml')} ${blob('req', 'requirements.txt')}
+        ${blob('pyproject', 'pyproject.toml')} ${blob('manifest', 'manifest.json')}
         tree:object(expression:"HEAD:"){... on Tree{entries{name}}}}}}}`;
   const repos = [];
   let after = null;
@@ -233,6 +243,9 @@ const STACK_RULES = {
   'Spring Boot': (r) => /spring-boot/.test(r.pom + r.gradle),
   Shopify: (r) => r.langs.has('Liquid') || [...r.npm].some((d) => d.startsWith('@shopify/')),
   Docker: (r) => r.langs.has('Dockerfile'),
+  Roblox: (r) => r.langs.has('Luau') || r.files.has('default.project.json'),
+  PyTorch: (r) => /\btorch\b/.test(r.req + r.pyproject),
+  'Chrome extension': (r) => /"manifest_version"\s*:\s*3/.test(r.manifest),
 };
 
 // Platform folders that `flutter create` generates; not languages the project was written in.
@@ -259,6 +272,8 @@ function analyse(repos) {
       gradle: repo.gradle?.text ?? '',
       cargo: repo.cargo?.text ?? '',
       req: repo.req?.text ?? '',
+      pyproject: repo.pyproject?.text ?? '',
+      manifest: repo.manifest?.text ?? '',
       files: new Set((repo.tree?.entries ?? []).map((e) => e.name)),
     };
     const isFlutter = facts.langs.has('Dart');
@@ -289,6 +304,7 @@ const ITEM = {
   Kotlin: { slug: 'kotlin', pouch: 'LANGUAGES' },
   Go: { slug: 'go', pouch: 'LANGUAGES' },
   'C++': { slug: 'cplusplus', pouch: 'LANGUAGES' },
+  Luau: { slug: 'luau', pouch: 'LANGUAGES' },
   // Stacks (every detected one is shown)
   React: { slug: 'react', pouch: 'FRONTEND' },
   'Next.js': { slug: 'nextdotjs', pouch: 'FRONTEND' },
@@ -307,8 +323,11 @@ const ITEM = {
   Tauri: { slug: 'tauri', pouch: 'MOBILE / DESKTOP' },
   Docker: { slug: 'docker', pouch: 'TOOLS' },
   Shopify: { slug: 'shopify', pouch: 'TOOLS' },
+  'Chrome extension': { slug: 'googlechrome', pouch: 'TOOLS' },
+  Roblox: { slug: 'roblox', pouch: 'GAME DEV' },
+  PyTorch: { slug: 'pytorch', pouch: 'AI' },
 };
-const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP', 'TOOLS'];
+const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP', 'GAME DEV', 'AI', 'TOOLS'];
 const LOGOS = JSON.parse(await readFile(new URL('./data/stack-icons.json', import.meta.url), 'utf8'));
 
 // Dark brand colours are lifted toward white so every logo reads on the dark slot.
@@ -583,6 +602,121 @@ ${text('LESS', W - 200, h - 28, 2, N.dim)}${legend}${text('MORE', W - 66, h - 28
   return doc(W, h, `${total} contributions in the last year`, body);
 }
 
+
+// --------------------------------------------------------------------------- locked levels
+// Projects that are still in planning or early development: a compact card with a padlock, the
+// status and a small pixel scene drawn here (there are no real screenshots yet). Move an entry to
+// CONFIG.showcases once the project has a release and real media.
+const LOCK = ['01110', '10001', '10001', '11111', '11011', '11011', '11111'];
+const PIECE = {
+  pawn: ['00000', '00100', '01110', '00100', '01110', '11111'],
+  knight: ['00110', '01111', '11011', '00111', '01110', '11111'],
+  king: ['00100', '01110', '00100', '01110', '01110', '11111'],
+  queen: ['10101', '11111', '01110', '01110', '01110', '11111'],
+};
+const bitsPath = (rows, x0, y0, s) => {
+  let d = '';
+  rows.forEach((row, r) => [...row].forEach((b, c) => { if (b === '1') d += `M${x0 + c * s} ${y0 + r * s}h${s}v${s}h${-s}z`; }));
+  return d;
+};
+
+function lockedArt(kind, x, y, w, h) {
+  if (kind === 'mascot') {
+    // A browser window; the mascot strolls along the bottom of the page.
+    const s = 3;
+    const fb = flipbook('k', moodFrames('idle'), 0, 0, s);
+    const tabs = `<rect x="${x}" y="${y}" width="${w}" height="16" fill="#1a1040"/>${[0, 1, 2].map((i) => `<rect x="${x + 8 + i * 9}" y="${y + 6}" width="5" height="5" fill="${[N.mag, N.gold, N.cyan][i]}"/>`).join('')}<rect x="${x + 44}" y="${y + 3}" width="90" height="13" fill="#2a1a5e"/>${text('TWITCH', x + 52, y + 7, 1, N.lav)}`;
+    const lines = [0, 1, 2].map((i) => `<rect x="${x + 16}" y="${y + 28 + i * 12}" width="${[220, 160, 190][i]}" height="5" fill="#2a1d5e"/>`).join('');
+    return {
+      style: `${fb.style}.walk{animation:walk 9s linear infinite}@keyframes walk{0%{transform:translate(${x + 4}px,${y + h - 48}px)}50%{transform:translate(${x + w - 96}px,${y + h - 48}px)}50.01%{transform:translate(${x + w - 96}px,${y + h - 48}px) scaleX(-1) translateX(-90px)}100%{transform:translate(${x + 4}px,${y + h - 48}px) scaleX(-1) translateX(-90px)}}@media (prefers-reduced-motion:reduce){.walk{animation:none;transform:translate(${x + 4}px,${y + h - 48}px)}}`,
+      defs: fb.defs,
+      body: `${tabs}${lines}<rect x="${x}" y="${y + h - 3}" width="${w}" height="3" fill="${N.mag}" filter="url(#glow)"/><g class="walk">${fb.body}</g>`,
+    };
+  }
+  if (kind === 'chess') {
+    // A board mid-opening, and the moves the model reads as plain text.
+    const c = 12;
+    const bx = x + 14;
+    const by = y + (h - 8 * c) / 2;
+    let light = '';
+    let dark = '';
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) ((r + f) % 2 ? (dark += `M${bx + f * c} ${by + r * c}h${c}v${c}h${-c}z`) : (light += `M${bx + f * c} ${by + r * c}h${c}v${c}h${-c}z`));
+    const at = (f, r) => [bx + f * c + 1, by + r * c + 3];
+    const white = [['pawn', 4, 4], ['knight', 5, 5], ['king', 4, 7], ['queen', 3, 7]].map(([p, f, r]) => bitsPath(PIECE[p], ...at(f, r), 2)).join('');
+    const black = [['pawn', 4, 3], ['knight', 2, 2], ['king', 4, 0], ['queen', 3, 0]].map(([p, f, r]) => bitsPath(PIECE[p], ...at(f, r), 2)).join('');
+    const tx = bx + 8 * c + 22;
+    const moves = ['1. E4 E5', '2. NF3 NC6', '3. ?'];
+    return {
+      style: `.cur{animation:blink 1s step-end infinite}@keyframes blink{50%{opacity:0}}.bar{transform-box:fill-box;transform-origin:left;animation:bar 2.4s ease-in-out infinite alternate}@keyframes bar{from{transform:scaleX(.35)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.cur,.bar{animation:none}}`,
+      defs: '',
+      body: `<path fill="#2a1d5e" d="${light}"/><path fill="#15102e" d="${dark}"/><path fill="${N.white}" d="${white}"/><path fill="${N.mag}" d="${black}"/>
+${moves.map((m, i) => text(m, tx, y + 18 + i * 18, 2, i === 2 ? N.gold : N.lav)).join('')}<rect class="cur" x="${tx + textWidth('3. ?', 2) + 4}" y="${y + 54}" width="8" height="10" fill="${N.gold}"/>
+${['BC4', 'D4', 'NC3'].map((m, i) => `${text(m, tx, y + 68 + i * 12, 1, N.dim)}<rect class="bar" style="animation-delay:${i * 0.4}s" x="${tx + 26}" y="${y + 68 + i * 12}" width="${[90, 60, 40][i]}" height="5" fill="${[N.cyan, N.mag, N.lav][i]}"/>`).join('')}`,
+    };
+  }
+  if (kind === 'mountain') {
+    // One continuous mountain, with three climbers chained together on the way up.
+    const steps = [];
+    const base = y + h;
+    const peakX = x + w * 0.58;
+    let d = `M${x} ${base}`;
+    for (let i = 0; i <= 12; i++) {
+      const px = x + (i / 12) * w;
+      const height = Math.max(0, 1 - Math.abs(px - peakX) / (w * 0.6)) ** 1.2;
+      const py = Math.round(base - 8 - height * (h - 18));
+      d += `V${py}H${Math.round(px + w / 12)}`;
+      steps.push([px, py]);
+    }
+    d += `V${base}Z`;
+    const climbers = [[0.36, 0], [0.43, 0], [0.5, 0]].map(([fx], i) => {
+      const cx = Math.round(x + fx * w);
+      const cy = steps.find(([px]) => px >= cx)?.[1] ?? base;
+      return [cx, cy - 8, i];
+    });
+    const chain = climbers.slice(1).map(([cx, cy], i) => `<path d="M${climbers[i][0] + 3} ${climbers[i][1] + 3}L${cx} ${cy + 3}" stroke="${N.gold}" stroke-width="1.5" stroke-dasharray="2 2"/>`).join('');
+    const people = climbers.map(([cx, cy, i]) => `<g class="hop" style="animation-delay:${i * 0.25}s"><rect x="${cx}" y="${cy}" width="4" height="4" fill="${[N.cyan, N.mag, N.lav][i]}"/><rect x="${cx}" y="${cy + 4}" width="4" height="4" fill="#f4f0ff"/></g>`).join('');
+    return {
+      style: `.hop{animation:hop 1.2s steps(2,end) infinite}@keyframes hop{50%{transform:translateY(-2px)}}@media (prefers-reduced-motion:reduce){.hop{animation:none}}`,
+      defs: `<linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d2a9e"/><stop offset="1" stop-color="#1a0b3d"/></linearGradient>`,
+      body: `<path fill="url(#mt)" d="${d}"/><path fill="#f4f0ff" opacity=".85" d="M${Math.round(peakX - 14)} ${Math.min(...steps.map((s2) => s2[1])) + 0}h28v6h-28z"/>${chain}${people}${text('15+ REGIONS', x + 6, y + 6, 1, N.dim)}`,
+    };
+  }
+  // dashboard: a window with branches and pull request badges
+  const rows = [['MAIN', N.cyan, 'MERGED', N.green ?? '#2fd37f'], ['FEAT/LOGIN', N.mag, 'BLOCKED', '#ff2e3a'], ['FIX/CACHE', N.lav, 'REVIEW', N.gold]];
+  return {
+    style: `.ping{animation:ping 1.6s ease-in-out infinite}@keyframes ping{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.ping{animation:none}}`,
+    defs: '',
+    body: `<rect x="${x}" y="${y}" width="58" height="${h}" fill="#140d33"/>${[0, 1, 2, 3].map((i) => `<rect x="${x + 10}" y="${y + 12 + i * 14}" width="${i ? 30 : 38}" height="5" fill="${i ? '#2a1d5e' : N.cyan}"/>`).join('')}
+${rows.map(([b, col, st, sc], i) => {
+      const ry = y + 14 + i * 30;
+      const dots = [0, 1, 2, 3].map((k) => `<rect x="${x + 76 + k * 22}" y="${ry + 4}" width="7" height="7" fill="${col}"/>`).join('');
+      return `<rect x="${x + 76}" y="${ry + 7}" width="70" height="1.5" fill="${col}" opacity=".6"/>${dots}${text(b, x + 172, ry + 3, 1, N.white)}<g class="ping"><rect x="${x + w - 74}" y="${ry}" width="64" height="15" fill="${sc}" opacity=".18"/><rect x="${x + w - 74}" y="${ry}" width="64" height="15" fill="none" stroke="${sc}"/></g>${text(st, x + w - 42, ry + 5, 1, sc, { anchor: 'middle' })}`;
+    }).join('')}`,
+  };
+}
+
+function lockedSvg(up, n) {
+  const w = 412;
+  const h = 214;
+  const art = lockedArt(up.art, 16, 44, w - 32, 106);
+  const status = up.status.toUpperCase();
+  const sw = textWidth(status, 1) + 16;
+  const stColor = /DEVELOP/.test(status) ? N.cyan : N.gold;
+  const title = up.title.toUpperCase();
+  const ts = textWidth(title, 3) <= w - 40 ? 3 : 2;
+  const body = `<defs>${art.defs}<clipPath id="art"><rect x="16" y="44" width="${w - 32}" height="106"/></clipPath></defs>
+<style>${art.style}</style>
+${neon(0, 0, w, h, 4, { opacity: 0.75 })}
+${new Array(1).fill(0).map(() => `<path fill="${N.dim}" d="${bitsPath(LOCK, 16, 15, 2)}"/>`).join('')}${text(`LEVEL ${String(n).padStart(2, '0')}`, 32, 17, 2, N.dim)}
+<rect x="${w - sw - 16}" y="12" width="${sw}" height="18" fill="${stColor}" opacity=".14"/><rect x="${w - sw - 16}" y="12" width="${sw}" height="18" fill="none" stroke="${stColor}"/>${text(status, w - 16 - sw / 2, 19, 1, stColor, { anchor: 'middle' })}
+<rect x="16" y="44" width="${w - 32}" height="106" fill="#08041c"/>
+<g clip-path="url(#art)">${art.body}</g>
+<rect x="16" y="44" width="${w - 32}" height="106" fill="none" stroke="${N.cyan}" stroke-opacity=".25"/>
+<g filter="url(#glow)">${text(title, 18, 162, ts, N.white)}</g>
+${text(up.blurb.toUpperCase(), 18, 192, 1, N.lav)}${text('COMING SOON >', w - 18, 192, 1, N.gold, { anchor: 'end' })}`;
+  return doc(w, h, `Level ${n}, locked: ${up.title}, ${up.status.toLowerCase()}. ${up.blurb}.`, body);
+}
+
 // --------------------------------------------------------------------------------- README
 function actionUrl(key) {
   const body = 'Press Submit. The mascot on the profile reacts in about a minute.';
@@ -628,6 +762,19 @@ function readme(user, v, state, contributions) {
 ${details(sc, link)}`;
     })
     .join('\n<br>\n\n');
+  const up = CONFIG.upcoming || [];
+  const cards = up.map((u) => `<a href="https://github.com/${CONFIG.login}/${u.repo}">${img(`locked-${u.slug}.svg`, `${u.title} (${u.status.toLowerCase()}): ${u.blurb}`, '49%')}</a>`);
+  const locked = up.length
+    ? `
+<div align="center">
+  ${img('heading-locked.svg', 'Locked levels, coming soon')}
+</div>
+
+<p align="center">
+${cards.map((c, i) => `  ${c}${i % 2 ? '<br>' : ''}`).join('\n')}
+</p>
+`
+    : '';
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 <div align="center">
   ${img('hero.svg', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.tagline}`)}
@@ -645,6 +792,7 @@ ${buttons}
 
 ${levels}
 <br>
+${locked}
 
 <div align="center">
   ${img('quest-log.svg', `${contributions} contributions in the last year`)}
@@ -712,9 +860,13 @@ for (const k of Object.keys(ACTIONS)) files[`action-${k}.svg`] = buttonSvg(k, ma
   const release = owned.find((r) => r.name === sc.repo)?.latestRelease?.tagName;
   files[`level-${sc.slug}.svg`] = levelSvg(sc, i + 1, release);
 });
+if ((CONFIG.upcoming || []).length) {
+  files['heading-locked.svg'] = headingSvg('LOCKED LEVELS', 'COMING SOON');
+  CONFIG.upcoming.forEach((u, i) => (files[`locked-${u.slug}.svg`] = lockedSvg(u, (CONFIG.showcases || []).length + i + 1)));
+}
 // Remove cards that are no longer produced (older layouts, dropped showcases).
 for (const name of await readdir(out))
-  if (/^(header|contributions|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
+  if (/^(header|contributions|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
     await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
