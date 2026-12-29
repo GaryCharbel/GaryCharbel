@@ -170,6 +170,10 @@ const W = 840;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+// The contribution graph is read with CONTRIB_TOKEN when set. A fine-grained token only counts
+// private contributions in repos it can see, so it undercounts; the workflow's built-in token
+// sees the same total as a logged-out visitor on the public profile.
+const contribToken = process.env.CONTRIB_TOKEN || token;
 if (!token) {
   console.error('Missing GH_TOKEN. Run: GH_TOKEN=$(gh auth token) node scripts/generate.mjs');
   process.exit(1);
@@ -179,10 +183,10 @@ const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
-async function gql(query, variables) {
+async function gql(query, variables, auth = token) {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'profile-readme' },
+    headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json', 'User-Agent': 'profile-readme' },
     body: JSON.stringify({ query, variables }),
   });
   const json = await res.json().catch(() => ({}));
@@ -200,6 +204,7 @@ async function fetchUser() {
       contributionsCollection{contributionCalendar{totalContributions
         weeks{contributionDays{date contributionCount}}}}}}`,
     { login: CONFIG.login },
+    contribToken,
   );
 }
 
@@ -831,7 +836,8 @@ if (allRepos.some((r) => r.isPrivate)) {
   await writeFile(cachePath, JSON.stringify(totals, null, 2) + '\n');
   console.log(`Private-inclusive token: ${totals.repositories} repositories counted.`);
 } else if (cached && cached.repositories >= totals.repositories && Array.isArray(cached.stacks)) {
-  totals = cached;
+  // Repos, languages and stacks from the cache; the contribution total from this run's graph.
+  totals = { ...cached, contributions: calendar.totalContributions };
   console.log('Public-only token: reusing the private-inclusive figures cached in assets/stats.json.');
 } else {
   console.log('Public-only token and no usable assets/stats.json cache: figures cover public repositories only.');
