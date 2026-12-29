@@ -130,5 +130,5 @@
 
 
 <div align="center">
-  <img src="assets/quest-log.svg?v=344a0549" width="100%" alt="3889 contributions in the last year">
+  <img src="assets/quest-log.svg?v=6d325e57" width="100%" alt="3891 contributions in the last year">
 </div>
