@@ -73,8 +73,8 @@ const CONFIG = {
       blurb: 'A local-first desktop command center for tasks, calendar and reminders, in Flutter.',
       tags: ['Flutter', 'Dart', 'SQLite', 'Riverpod'],
       preview: 'assets/showcase/personal-os-demo.webp', // the app's README demo, framed at 840 px
-      previewAlt: 'Personal OS tour: Overview, My Day, tasks list and board, calendar, reminders, projects, notes, quick capture and the light theme',
-      previewCaption: 'The real app on sample data, page transitions and all. Open source for Windows, macOS and Linux.',
+      previewAlt: 'Personal OS tour (development build): Overview, My Day, tasks list and board, calendar, projects, notes, habits, focus, finance, analytics, quick capture and the light theme',
+      previewCaption: 'The latest development build on sample data, now with habits, focus, finance and analytics. Open source for Windows, macOS and Linux.',
       whatsNew: {
         summary: 'What it does',
         image: 'assets/showcase/personal-os-light.webp',
@@ -88,7 +88,9 @@ const CONFIG = {
               'Quick capture from any app (Ctrl+Shift+Space): "tomorrow at 3 PM #design !!" becomes a dated, tagged, high-priority task',
               'Native reminders with snooze that survive restarts',
               'Local-first: one SQLite file, automatic backups, no account and no telemetry',
-              'Next: notes, habits, focus and JARVIS, an optional voice assistant',
+              'Projects with progress, and Markdown notes linked to tasks and projects',
+              'In the development build: habits with streaks, a focus timer, money in and out per currency, and analytics',
+              'Next: JARVIS, an optional voice assistant',
             ],
           },
         ],

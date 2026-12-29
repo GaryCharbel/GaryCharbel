@@ -52,8 +52,8 @@
 
 <div align="center">
   <a href="https://github.com/GaryCharbel/personal-os"><img src="assets/level-personal-os.svg?v=79d42fb6" width="100%" alt="Personal OS: A local-first desktop command center for tasks, calendar and reminders, in Flutter."></a>
-  <a href="https://github.com/GaryCharbel/personal-os"><img src="assets/showcase/personal-os-demo.webp" width="100%" alt="Personal OS tour: Overview, My Day, tasks list and board, calendar, reminders, projects, notes, quick capture and the light theme"></a>
-  <sub>The real app on sample data, page transitions and all. Open source for Windows, macOS and Linux.</sub>
+  <a href="https://github.com/GaryCharbel/personal-os"><img src="assets/showcase/personal-os-demo.webp" width="100%" alt="Personal OS tour (development build): Overview, My Day, tasks list and board, calendar, projects, notes, habits, focus, finance, analytics, quick capture and the light theme"></a>
+  <sub>The latest development build on sample data, now with habits, focus, finance and analytics. Open source for Windows, macOS and Linux.</sub>
 </div>
 
 <details>
@@ -68,7 +68,9 @@
 - Quick capture from any app (Ctrl+Shift+Space): &quot;tomorrow at 3 PM #design !!&quot; becomes a dated, tagged, high-priority task
 - Native reminders with snooze that survive restarts
 - Local-first: one SQLite file, automatic backups, no account and no telemetry
-- Next: notes, habits, focus and JARVIS, an optional voice assistant
+- Projects with progress, and Markdown notes linked to tasks and projects
+- In the development build: habits with streaks, a focus timer, money in and out per currency, and analytics
+- Next: JARVIS, an optional voice assistant
 
 <p align="center"><a href="https://github.com/GaryCharbel/personal-os/releases/latest"><b>Download for Windows, macOS or Linux</b></a></p>
 
@@ -128,5 +130,5 @@
 
 
 <div align="center">
-  <img src="assets/quest-log.svg?v=eda4d015" width="100%" alt="3889 contributions in the last year">
+  <img src="assets/quest-log.svg?v=6d325e57" width="100%" alt="3891 contributions in the last year">
 </div>
