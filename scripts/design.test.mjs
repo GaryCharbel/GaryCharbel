@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HEAD, THEMES, W, headingCard, heroCard, measure, paragraphCard, progressCard, projectDownload, projectHead, stackCard } from './design.mjs';
+import { PHONE, SPLIT, THEMES, W, headingCard, heroCard, measure, paragraphCard, progressCard, projectDownload, projectHead, stackCard } from './design.mjs';
 
 const t = THEMES.dark;
 const project = { title: 'Overlook', release: 'v0.4.0', blurb: 'A read-only Windows dashboard for my Git repositories: branches, pull requests and what blocks them.', tags: ['Tauri', 'Rust'], download: { path: 'releases/latest' } };
@@ -36,7 +36,7 @@ test('a project header and its download cell line up as one row', () => {
   const [rw, rh] = size(projectDownload(project, t));
   assert.equal(lh, rh);
   assert.equal(lw + rw, W);
-  assert.equal(lw, HEAD.left);
+  assert.equal(lw, Math.round(W * SPLIT));
 });
 
 test('long descriptions wrap instead of overflowing the column', () => {
@@ -60,4 +60,27 @@ test('an animated element never carries the glyph scale itself', () => {
   const svg = heroCard({ name: 'Gary Charbel', role: 'Engineer', handle: '@x', line: 'Hi.' }, t);
   // the scale must sit on an inner group, or the animation's transform would replace it
   assert.doesNotMatch(svg, /class="r"[^>]*transform=/);
+});
+
+test('text is visible even where animations never run', () => {
+  const svg = heroCard({ name: 'Gary Charbel', role: 'Engineer', handle: '@x', line: 'Hi.' }, t);
+  // no rule may hide an element outside an animation's own keyframes
+  const css = svg.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, '');
+  assert.doesNotMatch(css, /opacity:0(?![.\d])/);
+  assert.doesNotMatch(css, /scaleX\(0\)/);
+});
+
+test('phone cards are narrow and nothing runs past their edge', () => {
+  const p = { ...t, w: PHONE };
+  const cards = [
+    heroCard({ name: 'Gary Charbel', role: 'Software engineer · Lebanon', handle: '@GaryCharbel', line: 'I build software from the first sketch to production.' }, p),
+    projectHead({ ...project, tags: ['Swift', 'AppKit', 'Touch Bar', 'XcodeGen', 'Discord'] }, p),
+    progressCard({ title: 'Chained Together', blurb: 'Co-op climbing, chained by physics' }, p),
+    stackCard([['Languages', Array.from({ length: 9 }, (_, i) => [`L${i}`, { label: 'C#' }])]], {}, p),
+  ];
+  for (const svg of cards) {
+    const [w] = size(svg);
+    assert.ok(w <= PHONE, `${w}`);
+    for (const [, x] of svg.matchAll(/<use href="#[^"]+" x="(-?\d+)"/g)) assert.ok(Number(x) > -1, x);
+  }
 });

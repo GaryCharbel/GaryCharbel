@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HEAD, THEMES, contributionsCard, headingCard, heroCard, paragraphCard, progressCard, projectDownload, projectHead, stackCard } from './design.mjs';
+import { PHONE, SPLIT, THEMES, contributionsCard, headingCard, heroCard, paragraphCard, progressCard, projectDownload, projectHead, stackCard } from './design.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
@@ -379,14 +379,16 @@ function inventoryItems(totals) {
 
 // --------------------------------------------------------------------------------- README
 function readme(v) {
+  // Four versions per card: phone (screens up to 600 px) and full width, each dark and light.
+  const src = (name) => `assets/${name}?v=${v[name]}`;
   const pic = (base, alt, width = '100%') =>
-    `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${base}-dark.svg?v=${v[`${base}-dark.svg`]}"><img src="assets/${base}-light.svg?v=${v[`${base}-light.svg`]}" width="${width}" alt="${esc(alt)}"></picture>`;
+    `<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="${src(`${base}-dark-phone.svg`)}"><source media="(max-width: 600px)" srcset="${src(`${base}-light-phone.svg`)}"><source media="(prefers-color-scheme: dark)" srcset="${src(`${base}-dark.svg`)}"><img src="${src(`${base}-light.svg`)}" width="${width}" alt="${esc(alt)}"></picture>`;
   const projects = (CONFIG.showcases || [])
     .map((sc) => {
       const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
       const dl = sc.download ? `${link}/${sc.download.path}` : link;
-      const left = ((HEAD.left / 800) * 100 - 0.1).toFixed(1);
-      const right = ((HEAD.right / 800) * 100).toFixed(1);
+      const left = (SPLIT * 100 - 0.1).toFixed(1);
+      const right = ((1 - SPLIT) * 100).toFixed(1);
       return `<p><a href="${link}">${pic(`head-${sc.slug}`, `${sc.title}: ${sc.blurb}`, `${left}%`)}</a><a href="${dl}">${pic(`download-${sc.slug}`, `Download ${sc.title}`, `${right}%`)}</a></p>
 
 <p align="center"><a href="${link}"><img src="${sc.preview}" width="85%" alt="${esc(sc.previewAlt)}"></a></p>`;
@@ -459,7 +461,8 @@ const logos = JSON.parse(await readFile(new URL('./data/stack-icons.json', impor
 const stackGroups = CONFIG.stack.map(([g, names]) => [g, names.map((n) => [n === 'SvelteKit' ? 'Svelte' : n, ITEM[n] ?? { label: n }])]);
 const sections = [['projects', 'Projects'], ...((CONFIG.upcoming || []).length ? [['progress', 'In progress']] : []), ['contributions', 'Contributions'], ['stack', 'Stack']].map(([key, title], i) => [key, String(i + 1).padStart(2, '0'), title]);
 const files = {};
-for (const [tn, t] of Object.entries(THEMES)) {
+for (const [name, theme] of Object.entries(THEMES))
+  for (const [tn, t] of [[name, theme], [`${name}-phone`, { ...theme, w: PHONE }]]) {
   files[`hero-${tn}.svg`] = heroCard(CONFIG.hero, t);
   files[`intro-${tn}.svg`] = paragraphCard(CONFIG.intro, t);
   for (const [key, n, title] of sections) files[`heading-${key}-${tn}.svg`] = headingCard(n, title, t);
@@ -470,7 +473,7 @@ for (const [tn, t] of Object.entries(THEMES)) {
   }
   for (const u of CONFIG.upcoming || []) files[`progress-${u.slug}-${tn}.svg`] = progressCard(u, t);
   files[`stack-${tn}.svg`] = stackCard(stackGroups, logos, t);
-  files[`contributions-${tn}.svg`] = contributionsCard(calendar.totalContributions, calendar.weeks, t, tn);
+  files[`contributions-${tn}.svg`] = contributionsCard(calendar.totalContributions, calendar.weeks, t, name);
 }
 // Remove cards that are no longer produced (earlier layouts, dropped projects).
 for (const name of await readdir(out))
