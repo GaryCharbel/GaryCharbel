@@ -55,3 +55,9 @@ test('the contributions card draws one square per day and labels the total', asy
   assert.match(svg, /aria-label="1,234 contributions in the last 12 months"/);
   assert.doesNotMatch(svg, /NaN|undefined/);
 });
+
+test('an animated element never carries the glyph scale itself', () => {
+  const svg = heroCard({ name: 'Gary Charbel', role: 'Engineer', handle: '@x', line: 'Hi.' }, t);
+  // the scale must sit on an inner group, or the animation's transform would replace it
+  assert.doesNotMatch(svg, /class="r"[^>]*transform=/);
+});

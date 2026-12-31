@@ -47,7 +47,10 @@ class Card {
       }
       cx += ((g?.w ?? f.upm * 0.5) / f.upm) * size + ls * size;
     }
-    return `<g${attrs ? ` ${attrs}` : ''} fill="${fill}" transform="translate(0 ${y}) scale(${s.toFixed(5)})">${uses}</g>`;
+    // attrs (e.g. an animation class) go on a wrapper: a CSS transform on the scaled group itself
+    // would replace its scale and blow the glyphs up.
+    const g = `<g fill="${fill}" transform="translate(0 ${y}) scale(${s.toFixed(5)})">${uses}</g>`;
+    return attrs ? `<g ${attrs}>${g}</g>` : g;
   }
 
   svg(w, h, label, body, css = '') {
