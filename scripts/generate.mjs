@@ -8,13 +8,17 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIONS, derive, loadState } from './mascot.mjs';
-import { N, P, doc, flipbook, icon, mood, neon, text, textWidth, xml } from './pixel.mjs';
+import { THEMES, buttonMin, heroMin, stackMin } from './minimal.mjs';
+import { P, mood } from './pixel.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
+  role: 'Software engineer · Lebanon',
+  headline: ['I build software from the first sketch', 'to production.'],
+  accent: 'production.',
   // A plain-text line under the hero: readable on any screen, by search and by screen readers.
-  intro: 'I build products end to end, from backend services to the apps people use every day. These are the ones I build in my own time, all open source.',
+  intro: 'Apps I build in my own time, all open source, each with a short recording of the real thing.',
   // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
   // detected in my repos; every detected stack is shown (see ITEM for the pouches).
   languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#', 'Luau'],
@@ -193,8 +197,6 @@ const C = {
   accent: '#a78bfa',
   heat: ['#25232e', '#43327a', '#6d45c9', '#9a70f0', '#d4bfff'],
 };
-const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
-const W = 840;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
@@ -365,14 +367,6 @@ const ITEM = {
 const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP', 'GAME DEV', 'AI', 'TOOLS'];
 const LOGOS = JSON.parse(await readFile(new URL('./data/stack-icons.json', import.meta.url), 'utf8'));
 
-// Dark brand colours are lifted toward white so every logo reads on the dark slot.
-function readable(hex) {
-  const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
-  if (lum < 0.08) return P.white;
-  const t = lum < 0.3 ? 0.6 : lum < 0.5 ? 0.35 : 0;
-  return '#' + c.map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
-}
 
 // The inventory: every item with its pouch. The HUD counts come from here, so they always match.
 function inventoryItems(totals) {
@@ -399,132 +393,6 @@ function moodFrames(name) {
     { rect: f('idle', 0), ms: 900 }, ...mood('blink').frames.map((fr) => ({ rect: fr.rect, ms: Math.max(80, fr.durationMs * 2) })),
     { rect: f('idle', 0), ms: 600 },
   ];
-}
-
-// A calmer synthwave hero: the mascot against a striped sun on a slowly scrolling grid, the name
-// with a soft glow, and four big stats. All motion is CSS and stops with reduced motion.
-function heroSvg(user, stats, state) {
-  const h = 230;
-  const hz = 168; // horizon
-  const s = 6;
-  const mx = 40;
-  const my = hz - 15 * s + 4;
-  const fb = flipbook('m', moodFrames(state.mood), mx, my, s);
-  const sunCx = mx + 15 * s;
-  const sunR = 78;
-  let cuts = '';
-  for (let i = 0; i < 6; i++)
-    cuts += `<rect x="${sunCx - sunR}" y="${(hz - 50 + i * 9 + i * i * 0.6).toFixed(1)}" width="${sunR * 2}" height="${(1.4 + i * 0.8).toFixed(1)}" fill="#000"/>`;
-  const vx = sunCx + 150;
-  let rays = '';
-  for (let k = -16; k <= 16; k++) rays += `<line x1="${vx}" y1="${hz}" x2="${vx + k * 64}" y2="${h}"/>`;
-  let rows = '';
-  for (let i = 0; i < 4; i++) rows += `<rect class="row" style="animation-delay:${(i * 1.1).toFixed(1)}s" x="0" y="${hz}" width="${W}" height="1.4"/>`;
-  const stars = [[28, 22], [200, 14], [330, 34], [470, 16], [560, 52], [700, 22], [800, 60], [120, 60], [410, 80], [760, 120]]
-    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.5).toFixed(2)}s" x="${x}" y="${y}" width="2" height="2" fill="#fff"/>`)
-    .join('');
-  const tx = 290;
-  const room = W - tx - 24;
-  const name = (user.name || user.login).trim().toUpperCase();
-  const ns = [6, 5, 4].find((z) => textWidth(name, z) <= room) ?? 4;
-  const tagline = CONFIG.tagline.toUpperCase();
-  const tgs = textWidth(tagline, 3) <= room ? 3 : 2;
-  // Two rows of two stats: a big number, its label under it, an optional note beside the number.
-  const colW = room / 2;
-  const statsSvg = stats
-    .map((st, i) => {
-      const x = tx + (i % 2) * colW;
-      const y = 106 + Math.floor(i / 2) * 58;
-      const note = st.note ? text(st.note, x + textWidth(st.value, 4) + 10, y + 10, 2, N.dim) : '';
-      return `<g filter="url(#glow)">${text(st.value, x, y, 4, st.color)}</g>${note}${text(st.label, x, y + 28, 2, N.cyanDim)}`;
-    })
-    .join('\n');
-  const style = `<style>
-${fb.style}.tw{opacity:.2;animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.8}}
-.row{fill:${N.mag};opacity:0;animation:row 4.4s cubic-bezier(.55,0,1,.45) infinite}
-@keyframes row{0%{transform:translateY(0);opacity:0}20%{opacity:.7}100%{transform:translateY(${h - hz}px);opacity:.7}}
-@media (prefers-reduced-motion:reduce){.tw,.row{animation:none}}
-</style>`;
-  const body = `<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a"/><stop offset=".72" stop-color="#170937"/><stop offset="1" stop-color="#2c0c45"/></linearGradient>
-<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.gold}"/><stop offset=".55" stop-color="#ff6a7a"/><stop offset="1" stop-color="${N.mag}"/></linearGradient>
-<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170636"/><stop offset="1" stop-color="#07021a"/></linearGradient>
-<radialGradient id="halo"><stop offset="0" stop-color="${N.mag}" stop-opacity=".45"/><stop offset="1" stop-color="${N.mag}" stop-opacity="0"/></radialGradient>
-<mask id="sunmask"><rect width="${W}" height="${h}" fill="#fff"/>${cuts}</mask>
-<clipPath id="frame"><rect width="${W}" height="${h}" rx="16"/></clipPath>
-<clipPath id="ground"><rect x="0" y="${hz}" width="${W}" height="${h - hz}"/></clipPath>
-</defs>
-${style}${fb.defs}
-<g clip-path="url(#frame)">
-<rect width="${W}" height="${h}" fill="url(#sky)"/>
-${stars}
-<circle cx="${sunCx}" cy="${hz - 8}" r="${sunR + 34}" fill="url(#halo)"/>
-<circle cx="${sunCx}" cy="${hz - 8}" r="${sunR}" fill="url(#sun)" mask="url(#sunmask)"/>
-<rect x="0" y="${hz}" width="${W}" height="${h - hz}" fill="url(#floor)"/>
-<g clip-path="url(#ground)" stroke="${N.mag}" stroke-width="1" opacity=".45">${rays}</g>
-<g clip-path="url(#ground)">${rows}</g>
-<rect x="0" y="${hz - 1}" width="${W}" height="1.5" fill="${N.mag}" opacity=".8"/>
-${fb.body}
-<g filter="url(#glow)">${text(name, tx, 30, ns, N.white)}</g>
-${text(tagline, tx, 30 + 5 * ns + 14, tgs, N.lav)}
-${statsSvg}
-</g>
-<rect x=".5" y=".5" width="${W - 1}" height="${h - 1}" rx="16" fill="none" stroke="${N.cyan}" stroke-opacity=".35"/>`;
-  return doc(W, h, `${user.name || user.login} (@${user.login}): ${CONFIG.tagline}. ${stats.map((st) => `${st.label.toLowerCase()} ${st.value}${st.note ? ` (${st.note.toLowerCase()})` : ''}`).join(', ')}. The mascot is ${state.word.toLowerCase()}.`, body);
-}
-
-// ------------------------------------------------------------------------- action buttons
-function buttonSvg(key, count, active) {
-  const a = ACTIONS[key];
-  const w = 200;
-  const h = 56;
-  const body = `${neon(0, 0, w, h, 4, { stroke: active ? N.mag : N.cyan, opacity: active ? 1 : 0.6, glow: active })}
-${icon(a.icon, 18, 18, 3, active ? N.mag : N.cyan)}${text(a.label, 48, 20, 3, N.white)}${text(String(count), w - 18, 22, 2, N.dim, { anchor: 'end' })}`;
-  return doc(w, h, `${a.label}: ${count}`, body);
-}
-
-// ---------------------------------------------------------------------------------- stack
-// One clean strip of logos, languages first, a thin divider between groups. The names are in
-// the image's label (and in the README text), so it reads without the logos too.
-function stackSvg(pouches) {
-  const items = pouches.flatMap(([p, list], gi) => list.map(([name, it]) => ({ name, it, gi })));
-  const size = 28;
-  const gap = 18;
-  const divider = 22;
-  const perRow = 14;
-  const pad = 22;
-  const rows = [];
-  let row = [];
-  for (const item of items) {
-    if (row.length === perRow) {
-      rows.push(row);
-      row = [];
-    }
-    row.push(item);
-  }
-  if (row.length) rows.push(row);
-  const rowH = size + 22;
-  const h = pad * 2 + rows.length * rowH - 22;
-  let body = '';
-  rows.forEach((r, ri) => {
-    const widths = r.map((item, i) => size + (i && r[i - 1].gi !== item.gi ? gap + divider : i ? gap : 0));
-    let x = (W - widths.reduce((a, b) => a + b, 0)) / 2;
-    const y = pad + ri * rowH;
-    r.forEach((item, i) => {
-      if (i && r[i - 1].gi !== item.gi) {
-        x += gap + divider / 2;
-        body += `<rect x="${x - 0.5}" y="${y + 2}" width="1" height="${size - 4}" fill="#ffffff" opacity=".14"/>`;
-        x += divider / 2;
-      } else if (i) x += gap;
-      const logo = item.it.slug && LOGOS[item.it.slug];
-      if (logo)
-        body += `<path transform="translate(${x} ${y}) scale(${size / 24})" shape-rendering="geometricPrecision" fill="${readable(logo.hex)}" d="${logo.path}"><title>${xml(item.name)}</title></path>`;
-      else body += `<text x="${x + size / 2}" y="${y + size / 2 + 5}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="700" fill="${item.it.color ?? N.lav}">${xml(item.it.label ?? item.name)}</text>`;
-      x += size;
-    });
-  });
-  const label = 'Stack: ' + pouches.map(([p, list]) => `${p.toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join('; ') + '.';
-  return doc(W, h, label, `<rect x=".5" y=".5" width="${W - 1}" height="${h - 1}" rx="14" fill="#0d0a1f" stroke="${N.cyan}" stroke-opacity=".25"/>${body}`);
 }
 
 // --------------------------------------------------------------------------------- README
@@ -555,9 +423,10 @@ ${parts.join('\n\n')}
 }
 
 function readme(user, v, releases, pouches, state) {
-  const img = (file, alt, width = '100%') => `<img src="assets/${file}?v=${v[file]}" width="${width}" alt="${esc(alt)}">`;
+  const pic = (base, alt, width = '100%') =>
+    `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${base}-dark.svg?v=${v[`${base}-dark.svg`]}"><img src="assets/${base}-light.svg?v=${v[`${base}-light.svg`]}" width="${width}" alt="${esc(alt)}"></picture>`;
   const buttons = Object.keys(ACTIONS)
-    .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
+    .map((k) => `  <a href="${actionUrl(k)}">${pic(`action-${k}`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
     .join('\n');
   const projects = (CONFIG.showcases || [])
     .map((sc) => {
@@ -581,7 +450,7 @@ ${details(sc, link)}`;
   const stackNames = pouches.map(([p, list]) => `${p.charAt(0)}${p.slice(1).toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join(' · ');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 <div align="center">
-  ${img('hero.svg', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.tagline}`)}
+  ${pic('hero', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.role}. ${CONFIG.headline.join(' ')}`)}
 </div>
 
 <p align="center">${esc(CONFIG.intro)}</p>
@@ -598,7 +467,7 @@ ${projects}
 ${upcoming ? `\n## In progress\n\n${upcoming}\n` : ''}
 ## Stack
 
-${img('stack.svg', `Stack: ${stackNames}`)}
+${pic('stack', `Stack: ${stackNames}`)}
 `;
 }
 
@@ -644,24 +513,36 @@ const pouches = inventoryItems(totals);
 const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
 const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
 const publicRepos = owned.filter((r) => !r.isPrivate).length;
-const stats = [
-  { label: 'REPOS', value: String(totals.repositories), note: `${publicRepos} PUBLIC`, color: P.lav },
-  { label: 'CONTRIBUTIONS', value: fmt(contributions).toUpperCase(), color: P.gold },
-  { label: 'LANGUAGES', value: String(langCount), color: P.green },
-  { label: 'STACKS', value: String(stackCount), color: P.pink },
-];
 const mascotState = await loadState(join(out, 'mascot.json'));
 const shown = derive(mascotState);
 
 const releases = Object.fromEntries(owned.filter((r) => r.latestRelease).map((r) => [r.name, r.latestRelease.tagName]));
-const files = {
-  'hero.svg': heroSvg(user, stats, shown),
-  'stack.svg': stackSvg(pouches),
+const heroData = {
+  name: (user.name || user.login).trim(),
+  role: CONFIG.role,
+  headline: CONFIG.headline,
+  accent: CONFIG.accent,
+  frames: moodFrames(shown.mood),
+  stats: [
+    { value: String(totals.repositories), label: `repositories · ${publicRepos} public` },
+    { value: fmt(contributions).toLowerCase(), label: 'contributions' },
+    { value: String(langCount), label: 'languages' },
+    { value: String(stackCount), label: 'stacks' },
+  ],
 };
-for (const k of Object.keys(ACTIONS)) files[`action-${k}.svg`] = buttonSvg(k, mascotState.counts[k], ACTIONS[k].mood === shown.mood);
+heroData.label = `${heroData.name} (@${user.login}). ${CONFIG.role}. ${CONFIG.headline.join(' ')} ${heroData.stats.map((st) => `${st.value} ${st.label}`).join(', ')}. The mascot is ${shown.word.toLowerCase()}.`;
+const files = {};
+for (const [tn, t] of Object.entries(THEMES)) {
+  files[`hero-${tn}.svg`] = heroMin(heroData, t);
+  files[`stack-${tn}.svg`] = stackMin(pouches, LOGOS, t);
+  for (const k of Object.keys(ACTIONS)) {
+    const a = { ...ACTIONS[k], title: ACTIONS[k].label.charAt(0) + ACTIONS[k].label.slice(1).toLowerCase() };
+    files[`action-${k}-${tn}.svg`] = buttonMin(a, mascotState.counts[k], ACTIONS[k].mood === shown.mood, t);
+  }
+}
 // Remove cards that are no longer produced (older layouts, dropped showcases).
 for (const name of await readdir(out))
-  if (/^(header|contributions|inventory|quest-log|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
+  if (/^(header|contributions|inventory|quest-log|hero(-[a-z]+)?|stack(-[a-z]+)?|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z-]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
     await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
