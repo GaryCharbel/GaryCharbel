@@ -143,12 +143,38 @@ const CONFIG = {
       },
       download: { label: 'Download the latest release', path: 'releases/latest' },
     },
+    {
+      slug: 'overlook',
+      repo: 'overlook',
+      title: 'Overlook',
+      color: '#ffb224',
+      blurb: 'A read-only Windows dashboard for my Git repositories: branches, pull requests and what blocks them.',
+      tags: ['Tauri', 'Rust', 'React', 'TypeScript'],
+      preview: 'assets/showcase/overlook-tour.webp', // the app repo's docs/img screenshots as a slideshow, framed
+      previewAlt: "Overlook's three screens with sample data: pull requests grouped by what blocks them, repositories with branch and local changes, and branches on this PC, on GitHub or both",
+      previewCaption: 'The real app on sample data: pull requests and what blocks them, repositories, and branches.',
+      whatsNew: {
+        summary: 'What it does',
+        groups: [
+          {
+            points: [
+              'Repositories: one line per repository, with the branch, uncommitted changes, conflicts, stashes and ahead/behind its upstream',
+              'Pull requests grouped as blocked, not sure yet, ready and drafts, saying in plain words what is in the way (failing checks by name, conflicts, a review it needs)',
+              'Branches on this PC, on GitHub or both, merged or not (squash merges too, through their pull request), and which ones reached main',
+              'It never changes a repository: every Git and GitHub CLI call goes through a read-only allowlist, and it never touches your token',
+              'Unknown never looks fine: old, partial or unreadable data is labelled, never shown as zero',
+              'Next: a commit graph with branch names',
+            ],
+          },
+        ],
+      },
+      download: { label: 'Download for Windows', path: 'releases/latest' },
+    },
   ],
   // Locked levels: projects still in planning or early development, shown as compact cards with a
   // padlock, the status and a small pixel scene (art: mascot | chess | mountain | dashboard).
   // Move one to showcases once it has a release and real screenshots.
   upcoming: [
-    { slug: 'overlook', repo: 'overlook', title: 'Overlook', status: 'In development', art: 'dashboard', blurb: 'A read-only dashboard for your Git repos' },
     { slug: 'kinglet', repo: 'kinglet', title: 'Kinglet', status: 'In planning', art: 'mascot', blurb: 'A crowned pixel pet for your browser' },
     { slug: 'chained-together', repo: 'roblox-chained-together', title: 'Chained Together', status: 'In planning', art: 'mountain', blurb: 'Co-op climbing, chained by physics' },
     { slug: 'chess-gpt', repo: 'chess-gpt', title: 'chess-gpt', status: 'In planning', art: 'chess', blurb: 'A transformer that learns chess' },
