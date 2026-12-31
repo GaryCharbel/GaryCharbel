@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="PET the mascot">
-<style>
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;src:url(data:font/woff2;base64,d09GMgABAAAAAALAAA8AAAAABfAAAAJmAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqBmA/U1RBVEwARBEICoEYgREBNgIkAwoLCgAEIAWESgcgG9YEAK4GbGMy2jC+NErRDeMVxaVo1OhvbH50aDxPv9//1j7n3I+5JvFQbkKSR6vkT4LpTCczJDxE8VCY/iE98b/2+51vXn9i7vyEquw+0fuQyGzqNM+EDplEIuH5BaaZ//1lMZwIffmTt3j7xft+t1Fp1s0SD58fqEsooASygGdhSIEGAOm2SPThS7RrtUBFgtmAIqKKYKbVyoTOXZheRlKDMQCjbVUuvC9//yZbKCLPQSt9pnSUydKDq/O/zzWN6YfCDAABgCtnAB+ct1wHo6/UQXaDQNla3rBeTMR0BYuFsVn48S3BIdx5cGCE5olmuTCkyxT5ROlBFSXzAQEFFYtFBItF7QfTTVdw3rzlMX6z8Zvx0/heAETGzAMNTEfDTnAIQANEkdlzZkyf1c0x2yjicNbTb9/w5OvXdLpUKX/k+ruKk6fOzBwz27Xftw29EPoc2sfy758x0dJ+ODTYcXTWMqZKSrUPDrZ3DA60K/y/OP4/vgAgKEdb3+b3B4XT/9T6F/58vhn48/v1/1O2FFUHmFBAaEFeegS/FVHUpvQ27VrWJITmmelemRAAUBXMMqlKm4E3rI1Y7dko5vppVKd9GM3ulIzOyszqE3ZGBMLsPAcdeQHmkZfX5kvntbNsjise6YzASKP6lGR5F5x8g0kn2CDPAcniIzNsFhuZ57FpThxhZECACTaPj5QTGHP4OtWpc0ZiQuBQrSM2Ux1TbWTcyyt+JhedWDJgOOBpdDZq0KBr66Cutydq7jfXKfLqqhMen8QUhLsrTrCW9uOFZpw4JgVME9gBg3Rkkc10wBIBxmkEUQAAAAA=) format('woff2')}
-.bx{fill:#FFFFFF;stroke:rgba(11,14,19,0.14);stroke-width:2}
-.tx{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15px;letter-spacing:1.5px;fill:#0B0E13}
-</style>
-<rect class="bx" x="1" y="1" width="378" height="62"/>
-<text class="tx" x="190.0" y="38" text-anchor="middle">PET</text>
-</svg>

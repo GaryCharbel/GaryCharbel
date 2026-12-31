@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="MUSIC the mascot">
-<style>
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;src:url(data:font/woff2;base64,d09GMgABAAAAAAOUAA8AAAAABxAAAAM8AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqBmA/U1RBVEwAVBEICoMggnEBNgIkAw4LDgAEIAWESgcgG8oFIK4GYyLTuKtEKEVEK0XkPWrmbl/L5DJ/ief5X/vfPndmns1DVDJJNEG2xKKqJJVkmahREx4S0ULhVyTC+/tl7qW0vhNV+uZab1v6vxSVAA7VusIhsUTTFYO68SgkE3Uqt59GaEqRSE2omhqkKiT4rP8BfMtmIWh+w8ba5pq4HP9v8TnEHnE31gaJw7GBuoQCitoa5dHUMNEAA02cUidzfBQGwdpljaLXEgwBRUQjgoG5NvVsd/hiMKyGkQAKsdyO3uUmD5cRC8tEwPG67O35b4Byx6UA7DTXZx/gMQEU+qCPrTu2AvgI28Sr7v8/GH9HDoBAWV46WGhARE/BVL1Yqvdcs4V6gAOny3TPlKjN1Atp8gfkM2UvgEqUTAQIKKgwVZ9gqn6bgaGeoraNm19UfCSO99wiClw6MtIE0AFDNLiBF4AakPYEC4cba2bLD/9PdZls7wIGl2+4s6VcOvHu0/aSWZu2GWScQd1qm3bX+7nw8sNWcqx/kMsEa0FqNPMeSWLl2kuobdTLqyYcTuBwq/VLn0qca57mbGnT1jqWvdryiK2GK0pmm0VRTNtttuqZomCh1Z+Vyp8qu+pXr92qaPOqsdIBlf1P09PSQ+M1Wb5zjdU92vjvkX1Mp98d1+IIGiGVVKXFVBwjjSFpAJ3dOep7iBN1xkjhdpVBY1ae7v58k50dXEywfp08XT211S4pyBw++aKUfzra/fk2Nye4EOcCenWuicN+nxDE6iQ9qTymUl4rD1/VdW0ACMq6+uNYYypO6f72+qqf8OP34zeAH50vv9aOlpUHvgt0FBD+uFjZS8D/nZ8jgc9K2QsZIRUWZmE96Lin55XOhtMqBa07Kqn7eMstFXPdUsV4X6nKen+p2tpsU43ZCZAdq9OShGHuAw3yCJiAPD9votG8kW04vCsiQlMLgsGdXPKYmBOo/wYedYiFqIzAkmD8OCwOJkTEIdVVIRizNqSFI5JgdrQgCE+icexYEwFpaas4UsVhHAt1nV7p2XcfLB9RL9o2WpkI5+JOndIuaqENPeFwe+95EjaKCfXXDhKULEZ6UJJA0vM5vpBfXQ2hjeGGlNEIVREcRhmrDxgNDgQAAA==) format('woff2')}
-.bx{fill:#FFFFFF;stroke:rgba(11,14,19,0.14);stroke-width:2}
-.tx{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15px;letter-spacing:1.5px;fill:#0B0E13}
-</style>
-<rect class="bx" x="1" y="1" width="378" height="62"/>
-<text class="tx" x="190.0" y="38" text-anchor="middle">MUSIC</text>
-</svg>

@@ -1,4 +1,4 @@
-// Generates the profile README and its SVG cards from live GitHub data.
+// Generates the profile README and its cards (one continuous page, see design.mjs) from live GitHub data.
 // Usage: GH_TOKEN=<token> node scripts/generate.mjs
 // No dependencies. Edit the CONFIG block to change the copy, languages or projects.
 // Languages and stacks are detected from the repositories themselves (see STACK_RULES).
@@ -7,21 +7,26 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIONS, derive, loadState } from './mascot.mjs';
-import { P } from './pixel.mjs';
+import { HEAD, THEMES, contributionsCard, headingCard, heroCard, paragraphCard, progressCard, projectDownload, projectHead, stackCard } from './design.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
-  // A plain-text line under the hero: readable on any screen, by search and by screen readers.
+  // The header card.
+  hero: { name: 'Gary Charbel', role: 'Software engineer · Lebanon', handle: '@GaryCharbel', line: 'I build software from the first sketch to production.' },
+  // The paragraph under the header.
   intro: 'Apps I build in my own time, all open source, each with a short recording of the real thing.',
   // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
   // detected in my repos; every detected stack is shown (see ITEM for the pouches).
   languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#', 'Luau'],
-  // Projects, shown as game levels in order: a level bar (title, tags, the latest release),
-  // then a big framed recording of the real app with a short caption, and one fold-out with the
-  // details, an extra still and the download link. Media live in assets/showcase and are framed
-  // by scripts/frame_media.py --pixel. slug names the card file; color tints LEVEL NN.
+  // The stack card, as in the design: three groups, in this order (names from ITEM below).
+  stack: [
+    ['Languages', ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#', 'Luau']],
+    ['Frameworks', ['React', 'Next.js', 'SvelteKit', 'Node.js', '.NET', 'Spring Boot', 'Flutter', 'Tauri']],
+    ['Data & tools', ['PostgreSQL', 'Supabase', 'Firebase', 'MySQL', 'Docker', 'Shopify', 'Roblox']],
+  ],
+  // Projects, in order: a header row (title, latest release, description, tags, Download) and the
+  // recording in a thin frame (assets/showcase, see scripts/frame_media.py). slug names the cards.
   showcases: [
     {
       slug: 'mascot-clock',
@@ -177,9 +182,7 @@ const CONFIG = {
       download: { label: 'Download for Windows', path: 'releases/latest' },
     },
   ],
-  // Locked levels: projects still in planning or early development, shown as compact cards with a
-  // padlock, the status and a small pixel scene (art: mascot | chess | mountain | dashboard).
-  // Move one to showcases once it has a release and real screenshots.
+  // In progress: one line each (name and description) under the projects.
   upcoming: [
     { slug: 'kinglet', repo: 'kinglet', title: 'Kinglet', status: 'In planning', art: 'mascot', blurb: 'A crowned pixel pet for your browser' },
     { slug: 'chained-together', repo: 'roblox-chained-together', title: 'Chained Together', status: 'In planning', art: 'mountain', blurb: 'Co-op climbing, chained by physics' },
@@ -323,8 +326,7 @@ function analyse(repos) {
 }
 
 // ===================================================================================== cards
-// Everything below draws the pixel cards with scripts/pixel.mjs (Silkscreen text, the crowned
-// mascot from the Touch Bar app, stepped frames) and writes the README.
+// Detected languages and stacks, grouped (the counts in the log come from here).
 
 const ITEM = {
   // Languages (shown only when detected and listed in CONFIG.languages)
@@ -369,68 +371,47 @@ const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP',
 // The inventory: every item with its pouch. The HUD counts come from here, so they always match.
 function inventoryItems(totals) {
   const langs = CONFIG.languages.filter((l) => totals.languages.includes(l) && ITEM[l]);
-  const stacks = totals.stacks.map((s) => [s, ITEM[s] ?? { label: s.slice(0, 3).toUpperCase(), color: P.lav, pouch: 'TOOLS' }]);
+  const stacks = totals.stacks.map((s) => [s, ITEM[s] ?? { label: s.slice(0, 3).toUpperCase(), pouch: 'TOOLS' }]);
   const items = [...langs.map((l) => [l, ITEM[l]]), ...stacks];
   return POUCHES.map((p) => [p, items.filter(([, it]) => it.pouch === p)]).filter(([, list]) => list.length);
 }
 
 
 // --------------------------------------------------------------------------------- README
-function actionUrl(key) {
-  const body = 'Press Submit. The mascot on the profile reacts in about a minute.';
-  return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mascot: ${key}`)}&body=${encodeURIComponent(body)}`;
-}
-
-function readme(v, state, releases) {
-  const asset = (name) => `assets/${name}?v=${v[name]}`;
+function readme(v) {
   const pic = (base, alt, width = '100%') =>
-    `<picture><source media="(prefers-color-scheme: dark)" srcset="${asset(`${base}-dark.svg`)}"><img src="${asset(`${base}-light.svg`)}" width="${width}" alt="${esc(alt)}"></picture>`;
-  const buttons = Object.keys(ACTIONS)
-    .map((k) => `  <a href="${actionUrl(k)}">${pic(`action-${k}`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
-    .join('\n');
-  const hearts = '&hearts;'.repeat(state.hearts) + '&#9825;'.repeat(5 - state.hearts);
-  const last = state.last ? `last visitor pressed ${state.last.toLowerCase()}` : 'no visitors yet';
+    `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${base}-dark.svg?v=${v[`${base}-dark.svg`]}"><img src="assets/${base}-light.svg?v=${v[`${base}-light.svg`]}" width="${width}" alt="${esc(alt)}"></picture>`;
   const projects = (CONFIG.showcases || [])
     .map((sc) => {
       const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
-      const release = releases[sc.repo];
-      const links = [
-        sc.download && `[${esc(sc.download.label)}](${link}/${sc.download.path})`,
-        sc.more && `[${esc(sc.more.label)}](${link}${sc.more.path.startsWith('#') ? '' : '/'}${sc.more.path})`,
-      ].filter(Boolean);
-      return `### [${esc(sc.title)}](${link})${release ? ` &middot; ${esc(release)}` : ''}
+      const dl = sc.download ? `${link}/${sc.download.path}` : link;
+      const left = ((HEAD.left / 800) * 100 - 0.1).toFixed(1);
+      const right = ((HEAD.right / 800) * 100).toFixed(1);
+      return `<p><a href="${link}">${pic(`head-${sc.slug}`, `${sc.title}: ${sc.blurb}`, `${left}%`)}</a><a href="${dl}">${pic(`download-${sc.slug}`, `Download ${sc.title}`, `${right}%`)}</a></p>
 
-${esc(sc.blurb)}<br>
-${sc.tags.map((t) => `\`${t}\``).join(' ')}${links.length ? ` &middot; ${links.join(' &middot; ')}` : ''}
-
-<p align="center"><a href="${link}"><img src="${sc.preview}" width="85%" alt="${esc(sc.previewAlt)}"></a></p>
-`;
+<p align="center"><a href="${link}"><img src="${sc.preview}" width="85%" alt="${esc(sc.previewAlt)}"></a></p>`;
     })
-    .join('\n');
+    .join('\n\n');
   const upcoming = (CONFIG.upcoming || [])
-    .map(
-      (u) =>
-        `- **[${esc(u.title)}](https://github.com/${CONFIG.login}/${u.repo})** &mdash; ${esc(u.blurb.charAt(0).toLowerCase() + u.blurb.slice(1))} *(${esc(u.status.toLowerCase())})*`,
-    )
-    .join('\n');
+    .map((u) => `<a href="https://github.com/${CONFIG.login}/${u.repo}">${pic(`progress-${u.slug}`, `${u.title}: ${u.blurb}`)}</a>`)
+    .join('<br>\n');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 
-${pic('hero', 'Gary Charbel (@GaryCharbel). Software engineer, Lebanon. I build software from the first sketch to production.')}
+${pic('hero', `${CONFIG.hero.name} (${CONFIG.hero.handle}). ${CONFIG.hero.role}. ${CONFIG.hero.line}`)}
 
-${esc(CONFIG.intro)}
+${pic('intro', CONFIG.intro)}
 
-<p align="center">
-${buttons}
-  <br><sub>Mascot: ${state.word.toLowerCase()} &middot; ${hearts} &middot; ${last}</sub>
-  <br><sub>Each button opens an issue, and the mascot reacts above in about a minute.</sub>
-</p>
+${pic('heading-projects', 'Projects')}
 
-## Projects
+${projects}
+${upcoming ? `\n${pic('heading-progress', 'In progress')}\n\n<p>\n${upcoming}\n</p>\n` : ''}
+${pic('heading-contributions', 'Contributions')}
 
-${projects}${upcoming ? `\n## In progress\n\n${upcoming}\n` : ''}
-## Stack
+${pic('contributions', 'Contributions in the last 12 months')}
 
-${pic('stack', 'Stack. Languages: Java, TypeScript, JavaScript, Dart, Rust, Python, Swift, C#, Luau. Frameworks: React, Next.js, Svelte, Node.js, .NET, Spring Boot, Flutter, Tauri. Data and tools: PostgreSQL, Supabase, Firebase, MySQL, Docker, Shopify, Roblox.')}
+${pic('heading-stack', 'Stack')}
+
+${pic('stack', `Stack. ${CONFIG.stack.map(([g, l]) => `${g}: ${l.map((n) => (n === 'SvelteKit' ? 'Svelte' : n)).join(', ')}`).join('. ')}.`)}
 `;
 }
 
@@ -473,25 +454,35 @@ if (allRepos.some((r) => r.isPrivate)) {
 const pouches = inventoryItems(totals);
 const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
 const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
-const mascotState = await loadState(join(out, 'mascot.json'));
-const shown = derive(mascotState);
-
 const releases = Object.fromEntries(owned.filter((r) => r.latestRelease).map((r) => [r.name, r.latestRelease.tagName]));
-// The hero, the mascot buttons and the stack are hand-made cards from the README design
-// (assets/hero-*.svg, action-*.svg, stack-*.svg). The README links them with a content hash, so
-// GitHub's image cache refreshes when one changes.
-const cards = ['hero', 'stack', ...Object.keys(ACTIONS).map((k) => `action-${k}`)].flatMap((b) => [`${b}-dark.svg`, `${b}-light.svg`]);
-const versions = {};
-for (const name of cards) versions[name] = createHash('sha1').update(await readFile(join(out, name))).digest('hex').slice(0, 8);
-// Remove generated cards from earlier layouts.
+const logos = JSON.parse(await readFile(new URL('./data/stack-icons.json', import.meta.url), 'utf8'));
+const stackGroups = CONFIG.stack.map(([g, names]) => [g, names.map((n) => [n === 'SvelteKit' ? 'Svelte' : n, ITEM[n] ?? { label: n }])]);
+const sections = [['projects', 'Projects'], ...((CONFIG.upcoming || []).length ? [['progress', 'In progress']] : []), ['contributions', 'Contributions'], ['stack', 'Stack']].map(([key, title], i) => [key, String(i + 1).padStart(2, '0'), title]);
+const files = {};
+for (const [tn, t] of Object.entries(THEMES)) {
+  files[`hero-${tn}.svg`] = heroCard(CONFIG.hero, t);
+  files[`intro-${tn}.svg`] = paragraphCard(CONFIG.intro, t);
+  for (const [key, n, title] of sections) files[`heading-${key}-${tn}.svg`] = headingCard(n, title, t);
+  for (const sc of CONFIG.showcases || []) {
+    const p = { ...sc, release: releases[sc.repo] };
+    files[`head-${sc.slug}-${tn}.svg`] = projectHead(p, t);
+    files[`download-${sc.slug}-${tn}.svg`] = projectDownload(p, t);
+  }
+  for (const u of CONFIG.upcoming || []) files[`progress-${u.slug}-${tn}.svg`] = progressCard(u, t);
+  files[`stack-${tn}.svg`] = stackCard(stackGroups, logos, t);
+  files[`contributions-${tn}.svg`] = contributionsCard(calendar.totalContributions, calendar.weeks, t, tn);
+}
+// Remove cards that are no longer produced (earlier layouts, dropped projects).
 for (const name of await readdir(out))
-  if (
-    /^(header|contributions|inventory|quest-log|hero|stack|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|tile-[\w-]+|heading-[\w-]+)\.svg$/.test(name) ||
-    /^action-[a-z]+\.svg$/.test(name)
-  )
-    await rm(join(out, name));
-await writeFile(join(root, 'README.md'), readme(versions, shown, releases));
+  if (name.endsWith('.svg') && !files[name]) await rm(join(out, name));
+const versions = {};
+for (const [name, content] of Object.entries(files)) {
+  await writeFile(join(out, name), content);
+  versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
+}
+await writeFile(join(root, 'README.md'), readme(versions));
+const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
 console.log(
-  `Wrote README.md for @${user.login}: ${totals.repositories} repositories, ` +
-    `${langCount} languages, ${stackCount} stacks; mascot ${shown.word.toLowerCase()}.`,
+  `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +
+    `${langCount} languages, ${stackCount} stacks.`,
 );

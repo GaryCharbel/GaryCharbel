@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="NAP the mascot">
-<style>
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;src:url(data:font/woff2;base64,d09GMgABAAAAAALcAA8AAAAABiQAAAKCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqBmA/U1RBVEwARBEICoFMgT4BNgIkAwoLCgAEIAWESgcgGwMFEdWbJyF+JmRyPeyORVs3vmmzkwjK/uY9PR7+3+779rlVrz8ERDCHTM3wS/msycZZ42huSCoXEY8ssYZ5fvPJPZL//fkBMHWTawPmcwDIsqx7CzAPxwbqEkpsnS/gdR5SoAFAuk1wmGdGyWqBBwlUBiQhZEKgosaaitFjJ89WXg5lAArdVnupX9XNK7ZtVZ8Imc/T/PhPgXQmzcek7d/HUj1jOIkKAAIAJo7E90aYnhWXPpAVxwQBqW16RnMFIZSXUFtCa2nnuvXbAhu2rdgc1YRcfQmiEP8RP0rzkQkpqoMACRlqywRqy3VHeeUljDDV9DLi1mXf+7jsIwEgRBnVQA7Ko4ABmA7IAUlI5SvUrFKh0rJKSyrOrTh7UaW5bz6qe+1B80qF2sCLjx5FVimvuPSFhw8ld88ifOjBg4oVU3YMHsfhRyPo9MXTCyu1pdPnt5cMq/Fuj3u/VZ/ZtWu1mY/MeHbqwdLGhWlpTqvdq+0Z95c2yKekWa0Pmv3sz3Hr+/RfOWrkgFXr+ow72vLo0f4jR/YfMHJE/6NAIPXNj3zZYuWyaoP/L9/P/sDze+++CM+f3fmnQdqko1kxiiQQtMtL8wnk+1uEPDbSfAt1MsNsgdxl5X2sSACATEIlZ2Qir4CvARsa+5pNqnrCZgb7nc11jpZsQcOYyhTpGOtVQeW4AhWwV6Fq2If7qqsYnxqlpOrfGKURVosJ4FGExDfYCSwbYmILxxQTXJpkBUPYZNSpaWGgEat2PZ8rgzrTGUthLhRbtqWbDz8GbgLm7EmzEq+Wy6JrWTxdMb2e3Kogoi/RtIbig3RWktDbascLHQU3OWyReMNuKZDYhzKx6ogEAAAA) format('woff2')}
-.bx{fill:#FFFFFF;stroke:rgba(11,14,19,0.14);stroke-width:2}
-.tx{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15px;letter-spacing:1.5px;fill:#0B0E13}
-</style>
-<rect class="bx" x="1" y="1" width="378" height="62"/>
-<text class="tx" x="190.0" y="38" text-anchor="middle">NAP</text>
-</svg>
