@@ -59,75 +59,97 @@ function glint(horizontal, pos, len, dur, wait) {
   return `<path class="gl" d="${d}" stroke="url(#${g})" stroke-width="1.5" style="animation:${horizontal ? 'glx' : 'gly'} ${dur}s linear ${wait}s infinite"/>`;
 }
 
-/** hero({ name, role, headline: [line, line], accent: word, stats: [{ value, label }], frames, label }, theme) */
+const MOTION = `.roll{animation-duration:1.4s;animation-timing-function:cubic-bezier(.16,1,.3,1);animation-fill-mode:backwards}
+.gl{opacity:0}
+@keyframes glx{0%{transform:translateX(0);opacity:0}8%{opacity:1}40%{transform:translateX(${W + 120}px);opacity:1}41%,100%{opacity:0;transform:translateX(${W + 120}px)}}
+@keyframes gly{0%{transform:translateY(0);opacity:0}8%{opacity:1}40%{transform:translateY(420px);opacity:1}41%,100%{opacity:0;transform:translateY(420px)}}
+.fl{opacity:0;animation-name:fl;animation-timing-function:ease-out;animation-iteration-count:infinite}
+@keyframes fl{0%{opacity:0;transform:translateY(8px)}15%{opacity:.9}45%{opacity:0;transform:translateY(-30px)}100%{opacity:0;transform:translateY(-30px)}}
+.bob{animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px)}}
+.sh2{transform-box:fill-box;transform-origin:center;animation:sh2 3.2s ease-in-out infinite}@keyframes sh2{50%{transform:scaleX(.86);opacity:.6}}
+.br{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.55}}
+.rw{opacity:0;animation:rw 10s ${EASE} infinite backwards}
+@keyframes rw{0%{opacity:0;transform:translateY(18px)}4%,22%{opacity:1;transform:none}26%,100%{opacity:0;transform:translateY(-18px)}}
+@media (prefers-reduced-motion:reduce){.roll,.gl,.fl,.bob,.sh2,.br,.rw,.cue{animation:none}.rw0{opacity:1}}`;
+
+/**
+ * The hero: name and a rotating "I build ..." line on the left, the mascot large on the right with
+ * a speech bubble saying its mood, and the counts underneath.
+ * d = { name, role, build: [phrases], stats: [{ value, label }], frames, mood, word, label }
+ */
 export function heroMin(d, t) {
-  const H = 336;
-  const s = 4;
-  const fb = flipbook('m', d.frames, W - 44 - 30 * s, 40, s);
+  const H = 300;
+  const s = 7;
+  const mw = 30 * s;
+  const mx = W - 50 - mw;
+  const my = 118;
+  const mcx = mx + mw / 2;
+  const fb = flipbook('m', d.frames, mx, my, s);
   let grid = '';
   for (let x = 0; x <= W; x += 56) grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
   for (let y = 0; y <= H; y += 56) grid += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
-  const cols = [250, 190, 150, 140];
-  let rollCss = '';
+  // counts
+  const cols = [160, 150, 115, 100];
   let sx = 40;
+  let rollCss = '';
   const stats = d.stats
     .map((st, i) => {
-      const num = rollNumber(st.value, sx, 286, 30, t.fg, 0.75 + i * 0.12, `n${i}`);
+      const num = rollNumber(st.value, sx, 248, 28, t.fg, 0.8 + i * 0.12, `n${i}`);
       rollCss += num.css;
-      const g = `${num.svg}<g class="r" ${delay(0.85 + i * 0.12)}><text x="${sx}" y="310" font-family="M" font-size="14" fill="${t.faint}">${xml(st.label)}</text></g>`;
-      sx += cols[i] ?? 150;
+      const g = `${num.svg}<text class="r" ${delay(0.9 + i * 0.12)} x="${sx}" y="272" font-family="M" font-size="13" fill="${t.faint}">${xml(st.label)}</text>`;
+      sx += cols[i] ?? 120;
       return g;
     })
     .join('');
-  const [l1, l2] = d.headline;
-  const words = d.name.split(' ');
-  const name = words.map((w, i) => `<tspan class="r" ${delay(0.15 + i * 0.12)}>${xml(w)}</tspan>`).join(' ');
-  const rest = l2.endsWith(d.accent) ? l2.slice(0, -d.accent.length) : l2;
-  const ux = 40 + measure(rest, 'instrument400', 27);
-  const uw = measure(d.accent.replace(/\.$/, ''), 'instrument400', 27);
-  const mx = W - 44 - 30 * s;
+  // "I build" + a phrase that changes every 2.5 s
+  const bx = 40 + measure('I build ', 'instrument400', 30);
+  const per = 10 / d.build.length;
+  const words = d.build
+    .map((w, i) => `<text class="rw rw${i}" style="animation-delay:${(1 + i * per).toFixed(2)}s;animation-duration:${10}s" x="${bx.toFixed(1)}" y="176" font-family="B" font-weight="700" font-size="30" fill="${t.accent}">${xml(w)}</text>`)
+    .join('');
+  // the mascot's speech bubble and its floating hearts / notes / z's
+  const bubbleText = d.word.toLowerCase();
+  const bw = Math.round(measure(bubbleText, 'bricolage700', 15) + 44);
+  const bxl = mcx - bw / 2 + 30;
+  const bubble = `<g class="r" ${delay(1.4)}><rect x="${bxl}" y="54" width="${bw}" height="34" rx="17" fill="${t.card}" stroke="${t.line}"/>
+<path d="M${bxl + 26} 87.5l-6 12 15-12" fill="${t.card}" stroke="${t.line}" stroke-linejoin="round"/><rect x="${bxl + 18}" y="84" width="20" height="4" fill="${t.card}"/>
+<circle cx="${bxl + 20}" cy="71" r="4" fill="${t.accent}"/><text x="${bxl + 32}" y="76" font-family="B" font-weight="700" font-size="15" fill="${t.fg}">${xml(bubbleText)}</text></g>`;
   const glyph = { happy: 'heart', music: 'note', sleep: 'zz' }[d.mood] ?? 'heart';
   const every = d.mood === 'idle' ? 7 : 3.6;
   const floats = [0, 1, 2]
-    .map((k) => `<g class="fl" style="animation-delay:${(2 + k * (every / 3)).toFixed(2)}s;animation-duration:${every}s">${icon(glyph, mx + 84 + k * 10, 46, 2, t.accent)}</g>`)
+    .map((k) => `<g class="fl" style="animation-delay:${(2.2 + k * (every / 3)).toFixed(2)}s;animation-duration:${every}s">${icon(glyph, mx + mw - 40 + k * 12, my - 6, 2, t.accent)}</g>`)
     .join('');
-  const glints = [glint(true, 168, 90, 9, 1.6), glint(true, 56, 70, 11, 5), glint(false, 504, 70, 8, 3.2)].join('');
+  const glints = [glint(true, 112, 90, 9, 1.6), glint(true, 224, 70, 11, 5), glint(false, 392, 70, 8, 3.2)].join('');
   const body = `<defs><clipPath id="c"><rect width="${W}" height="${H}" rx="18"/></clipPath>
 <linearGradient id="gx"><stop offset="0" stop-color="${t.accent}" stop-opacity="0"/><stop offset="1" stop-color="${t.accent}" stop-opacity=".9"/></linearGradient>
 <linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.accent}" stop-opacity="0"/><stop offset="1" stop-color="${t.accent}" stop-opacity=".9"/></linearGradient>
-<radialGradient id="glow" cx="${W - 110}" cy="60" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${t.accent}" stop-opacity=".16"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs>
+<radialGradient id="glow" cx="${mcx}" cy="${my + 40}" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${t.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs>
 ${fb.defs}
 <style>${FONTS}
 ${fb.style}${RISE}
+${MOTION}
+${rollCss}
 .cue{transform-box:fill-box;transform-origin:left;animation:cue 2.6s ease-in-out infinite}
 @keyframes cue{0%,100%{transform:scaleX(.3);opacity:.4}50%{transform:scaleX(1);opacity:1}}
-.roll{animation-duration:1.4s;animation-timing-function:cubic-bezier(.16,1,.3,1);animation-fill-mode:backwards}
-${rollCss}
-.ul{stroke-dasharray:${uw.toFixed(0)};stroke-dashoffset:${uw.toFixed(0)};animation:ul .9s ${EASE} 1.05s forwards}
-@keyframes ul{to{stroke-dashoffset:0}}
-.gl{opacity:0}
-@keyframes glx{0%{transform:translateX(0);opacity:0}8%{opacity:1}40%{transform:translateX(${W + 120}px);opacity:1}41%,100%{opacity:0;transform:translateX(${W + 120}px)}}
-@keyframes gly{0%{transform:translateY(0);opacity:0}8%{opacity:1}40%{transform:translateY(${H + 120}px);opacity:1}41%,100%{opacity:0;transform:translateY(${H + 120}px)}}
-.br{transform-origin:${W - 110}px 60px;animation:br 9s ease-in-out infinite}
-@keyframes br{50%{opacity:.6;transform:scale(1.15)}}
-.fl{opacity:0;animation-name:fl;animation-timing-function:ease-out;animation-iteration-count:infinite}
-@keyframes fl{0%{opacity:0;transform:translateY(8px)}15%{opacity:.9}45%{opacity:0;transform:translateY(-26px)}100%{opacity:0;transform:translateY(-26px)}}
-@media (prefers-reduced-motion:reduce){.cue,.roll,.gl,.br,.fl{animation:none}.ul{animation:none;stroke-dashoffset:0}}
 </style>
 <g clip-path="url(#c)">
 <rect width="${W}" height="${H}" fill="${t.bg}"/>
 <g stroke="${t.grid}" stroke-width="1">${grid}</g>
 ${glints}
 <rect class="br" width="${W}" height="${H}" fill="url(#glow)"/>
-<g class="r" ${delay(0.05)}><rect class="cue" x="40" y="47" width="34" height="2" fill="${t.accent}"/><text x="86" y="53" font-family="M" font-size="15" fill="${t.faint}">${xml(d.role)}</text></g>
-<text x="37" y="124" font-family="B" font-weight="750" font-size="66" letter-spacing="-1.8" fill="${t.fg}">${name}</text>
-<g class="r" ${delay(0.45)}><text x="40" y="170" font-family="I" font-size="27" fill="${t.dim}">${xml(l1)}</text></g>
-<g class="r" ${delay(0.55)}><text x="40" y="204" font-family="I" font-size="27" fill="${t.dim}">${xml(rest)}<tspan fill="${t.accent}">${xml(d.accent)}</tspan></text></g>
-<line class="ul" x1="${ux.toFixed(1)}" y1="212" x2="${(ux + uw).toFixed(1)}" y2="212" stroke="${t.accent}" stroke-width="2"/>
-<rect x="40" y="242" width="${W - 80}" height="1.5" fill="${t.line}"/>
+<g class="r" ${delay(0.05)}><rect class="cue" x="40" y="45" width="34" height="2" fill="${t.accent}"/><text x="86" y="51" font-family="M" font-size="14" fill="${t.faint}">${xml(d.role)}</text></g>
+<text x="37" y="122" font-family="B" font-weight="750" font-size="64" letter-spacing="-1.8" fill="${t.fg}">${d.name
+    .split(' ')
+    .map((w, i) => `<tspan class="r" ${delay(0.15 + i * 0.12)}>${xml(w)}</tspan>`)
+    .join(' ')}</text>
+<text class="r" ${delay(0.5)} x="40" y="176" font-family="I" font-size="30" fill="${t.dim}">I build</text>
+${words}
+<rect x="40" y="208" width="${mx - 90}" height="1.5" fill="${t.line}"/>
 ${stats}
-<g class="r" ${delay(1.1)}>${fb.body}</g>
+<ellipse class="sh2" cx="${mcx}" cy="${my + 15 * s + 10}" rx="${mw * 0.38}" ry="7" fill="${t.fg}" opacity=".12"/>
+<g class="r" ${delay(1.1)}><g class="bob">${fb.body}</g></g>
 ${floats}
+${bubble}
 </g>
 <rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="18" fill="none" stroke="${t.line}"/>`;
   return svg(W, H, d.label, body);
@@ -135,8 +157,8 @@ ${floats}
 
 /** A quiet pill button: pixel icon, label, press count. The current mood's button is outlined in the accent. */
 export function buttonMin(a, count, active, t) {
-  const w = 260;
-  const h = 60;
+  const w = 220;
+  const h = 54;
   const shimmer = active
     ? `<defs><linearGradient id="sh"><stop offset="0" stop-color="${t.accent}" stop-opacity="0"/><stop offset=".5" stop-color="${t.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient><clipPath id="pc"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}"/></clipPath></defs><g clip-path="url(#pc)"><rect class="sh" x="-90" y="0" width="90" height="${h}" fill="url(#sh)"/></g>`
     : '';
@@ -147,35 +169,66 @@ export function buttonMin(a, count, active, t) {
 @media (prefers-reduced-motion:reduce){.ic,.sh{animation:none}}`;
   const body = `<style>${css}</style><g class="r" ${delay(0.2)}>
 <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${active ? t.accent : t.card}" fill-opacity="${active ? 0.1 : 1}" stroke="${active ? t.accent : t.line}" stroke-width="1.5"/>
-${shimmer}<g class="ic">${icon(a.icon, 26, 21, 3, t.accent)}</g>
-<text x="64" y="38" font-family="${SYS}" font-size="20" font-weight="600" fill="${t.fg}">${xml(a.title)}</text>
-<text x="${w - 28}" y="37" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" fill="${t.faint}">${count}</text></g>`;
+${shimmer}<g class="ic">${icon(a.icon, 24, 18, 3, t.accent)}</g>
+<text x="60" y="34" font-family="${SYS}" font-size="18" font-weight="600" fill="${t.fg}">${xml(a.title)}</text>
+<text x="${w - 26}" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" fill="${t.faint}">${count}</text></g>`;
   return svg(w, h, `${a.title}: pressed ${count} times`, body);
 }
 
-/** The stack: one row per group, a small label and the logos in a single colour, like the portfolio. */
+// Tiles carry only the two fonts they use.
+const TILE_FONTS = `@font-face{font-family:B;src:url(data:font/woff2;base64,${font('bricolage')}) format('woff2');font-weight:200 800}
+@font-face{font-family:M;src:url(data:font/woff2;base64,${font('jetbrains')}) format('woff2')}`;
+
+/**
+ * A project tile: its looping recording (embedded, so it keeps playing inside the card), the name
+ * with a colour dot, the latest release, one line and the tags.
+ * p = { title, color, release, line, tags, media (base64 webp), mediaW, mediaH, index }
+ */
+export function tileMin(p, t) {
+  const w = 420;
+  const h = 352;
+  const iw = 400;
+  const ih = 250;
+  const body = `<defs><clipPath id="m"><rect x="10" y="10" width="${iw}" height="${ih}" rx="10"/></clipPath></defs>
+<style>${TILE_FONTS}
+${RISE}
+.dot{animation:dot 2.4s ease-in-out infinite}@keyframes dot{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}</style>
+<g class="r" ${delay(0.1 + p.index * 0.12)}>
+<rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="16" fill="${t.card}" stroke="${t.line}" stroke-width="1.5"/>
+<rect x="10" y="10" width="${iw}" height="${ih}" rx="10" fill="#0b0e13"/>
+<image clip-path="url(#m)" href="data:image/webp;base64,${p.media}" x="10" y="10" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/>
+<circle class="dot" cx="26" cy="290" r="5" fill="${p.color}"/>
+<text x="40" y="297" font-family="B" font-weight="700" font-size="21" fill="${t.fg}">${xml(p.title)}</text>
+${p.release ? `<text x="${w - 18}" y="296" text-anchor="end" font-family="M" font-size="13" fill="${t.faint}">${xml(p.release)}</text>` : ''}
+<text x="20" y="321" font-family="B" font-weight="400" font-size="15" fill="${t.dim}">${xml(p.line)}</text>
+<text x="20" y="340" font-family="M" font-size="11.5" fill="${t.faint}">${xml(p.tags.join(' · '))}</text>
+</g>`;
+  return svg(w, h, `${p.title}${p.release ? ` ${p.release}` : ''}: ${p.line}. ${p.tags.join(', ')}.`, body);
+}
+
+/** The stack: two centred rows of logos in one calm colour, rising in one by one. */
 export function stackMin(groups, logos, t) {
-  const size = 30;
-  const gap = 20;
-  const rowH = 52;
-  const labelW = 190;
-  const pad = 26;
-  const H = pad * 2 + groups.length * rowH - (rowH - size);
+  const items = groups.flatMap(([, list]) => list);
+  const size = 26;
+  const gap = 22;
+  const half = Math.ceil(items.length / 2);
+  const rows = [items.slice(0, half), items.slice(half)];
+  const H = 24 + rows.length * (size + 18);
   let body = '';
-  groups.forEach(([label, items], gi) => {
-    const y = pad + gi * rowH;
-    body += `<g><text class="r" ${delay(0.1 + gi * 0.06)} x="${pad + 4}" y="${y + size / 2 + 5}" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" fill="${t.faint}">${xml(label.toLowerCase())}</text>`;
-    items.forEach(([name, it], i) => {
-      const x = pad + labelW + i * (size + gap);
+  rows.forEach((row, ri) => {
+    let x = (W - (row.length * size + (row.length - 1) * gap)) / 2;
+    const y = 16 + ri * (size + 18);
+    row.forEach(([name, it], i) => {
       const logo = it.slug && logos[it.slug];
-      body += `<g class="r" ${delay(0.15 + gi * 0.06 + i * 0.04)}>`;
+      body += `<g class="r" ${delay(0.1 + (ri * half + i) * 0.03)}>`;
       body += logo
-        ? `<path transform="translate(${x} ${y}) scale(${size / 24})" fill="${t.fg}" fill-opacity=".82" d="${logo.path}"><title>${xml(name)}</title></path>`
-        : `<text x="${x + size / 2}" y="${y + size / 2 + 6}" text-anchor="middle" font-family="${SYS}" font-size="15" font-weight="700" fill="${t.fg}" fill-opacity=".82">${xml(it.label ?? name)}<title>${xml(name)}</title></text>`;
+        ? `<path transform="translate(${x.toFixed(1)} ${y}) scale(${size / 24})" fill="${t.fg}" fill-opacity=".72" d="${logo.path}"><title>${xml(name)}</title></path>`
+        : `<text x="${(x + size / 2).toFixed(1)}" y="${y + size / 2 + 5}" text-anchor="middle" font-family="${SYS}" font-size="14" font-weight="700" fill="${t.fg}" fill-opacity=".72">${xml(it.label ?? name)}<title>${xml(name)}</title></text>`;
       body += '</g>';
+      x += size + gap;
     });
-    body += '</g>';
   });
   const label = 'Stack. ' + groups.map(([g, list]) => `${g.toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join('; ') + '.';
-  return svg(W, H, label, `<style>${RISE}</style><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="18" fill="${t.card}" stroke="${t.line}"/>${body}`);
+  return svg(W, H, label, `<style>${RISE}</style>${body}`);
 }
