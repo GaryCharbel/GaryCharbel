@@ -8,15 +8,11 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIONS, derive, loadState } from './mascot.mjs';
-import { THEMES, buttonMin, heroMin, stackMin, tileMin } from './minimal.mjs';
-import { P, mood } from './pixel.mjs';
+import { P } from './pixel.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
-  role: 'Software engineer · Lebanon',
-  // The hero's rotating line: "I build ..."
-  build: ['desktop apps.', 'Git tools.', 'pixel widgets.', 'online stores.'],
   // A plain-text line under the hero: readable on any screen, by search and by screen readers.
   intro: 'Apps I build in my own time, all open source, each with a short recording of the real thing.',
   // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
@@ -29,8 +25,7 @@ const CONFIG = {
   showcases: [
     {
       slug: 'mascot-clock',
-      line: 'Pixel desktop clock with now playing', // the tile's one line
-      tile: 'assets/showcase/tile-mascot-clock.webp', // 560x350 loop, embedded in the tile card
+      more: { label: "What's new", path: 'releases' }, // second link after the download
       repo: 'rainmeter-widget',
       title: 'Mascot Clock',
       color: '#38c8e8',
@@ -75,8 +70,7 @@ const CONFIG = {
     },
     {
       slug: 'personal-os',
-      line: 'A local-first desktop command center', // the tile's one line
-      tile: 'assets/showcase/tile-personal-os.webp', // 560x350 loop, embedded in the tile card
+      more: { label: "What it does", path: '#readme' }, // second link after the download
       repo: 'personal-os',
       title: 'Personal OS',
       color: '#6ea2ff',
@@ -109,8 +103,7 @@ const CONFIG = {
     },
     {
       slug: 'touchbar-customizations',
-      line: 'A pixel Touch Bar row for every app', // the tile's one line
-      tile: 'assets/showcase/tile-touchbar-customizations.webp', // 560x350 loop, embedded in the tile card
+      more: { label: "What's new", path: 'releases' }, // second link after the download
       repo: 'macos-touchbar-customizations',
       title: 'Touchbar Customizations',
       color: '#e8b23e',
@@ -157,8 +150,7 @@ const CONFIG = {
     },
     {
       slug: 'overlook',
-      line: 'A read-only dashboard for Git repos', // the tile's one line
-      tile: 'assets/showcase/tile-overlook.webp', // 560x350 loop, embedded in the tile card
+      more: { label: "What it does", path: '#readme' }, // second link after the download
       repo: 'overlook',
       title: 'Overlook',
       color: '#ffb224',
@@ -219,7 +211,6 @@ if (!token) {
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const fmt = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
 async function gql(query, variables, auth = token) {
   const res = await fetch('https://api.github.com/graphql', {
@@ -373,7 +364,6 @@ const ITEM = {
   PyTorch: { slug: 'pytorch', pouch: 'AI' },
 };
 const POUCHES = ['LANGUAGES', 'FRONTEND', 'BACKEND', 'DATA', 'MOBILE / DESKTOP', 'GAME DEV', 'AI', 'TOOLS'];
-const LOGOS = JSON.parse(await readFile(new URL('./data/stack-icons.json', import.meta.url), 'utf8'));
 
 
 // The inventory: every item with its pouch. The HUD counts come from here, so they always match.
@@ -384,24 +374,6 @@ function inventoryItems(totals) {
   return POUCHES.map((p) => [p, items.filter(([, it]) => it.pouch === p)]).filter(([, list]) => list.length);
 }
 
-// ---------------------------------------------------------------------------------- hero
-function moodFrames(name) {
-  const f = (m, i) => mood(m).frames[i].rect;
-  const sheetMs = (m, i, fallback) => mood(m).frames[i].durationMs || fallback;
-  if (name === 'happy')
-    return [0, 1, 2, 0, 1, 2]
-      .map((i) => ({ rect: f('happy', i), ms: 160 }))
-      .concat([{ rect: f('idle', 0), ms: 1400 }, { rect: f('idle', 1), ms: 700 }]);
-  if (name === 'music')
-    return [0, 1, 2].map((i) => ({ rect: f('music', i), ms: 150 })).concat([{ rect: f('music', 3), ms: 1700 }]);
-  if (name === 'sleep') return mood('sleep').frames.map((fr, i) => ({ rect: fr.rect, ms: sheetMs('sleep', i, 900) }));
-  // idle: breathe, then blink now and then
-  return [
-    { rect: f('idle', 0), ms: 1200 }, { rect: f('idle', 1), ms: 800 }, { rect: f('idle', 0), ms: 1200 }, { rect: f('idle', 1), ms: 800 },
-    { rect: f('idle', 0), ms: 900 }, ...mood('blink').frames.map((fr) => ({ rect: fr.rect, ms: Math.max(80, fr.durationMs * 2) })),
-    { rect: f('idle', 0), ms: 600 },
-  ];
-}
 
 // --------------------------------------------------------------------------------- README
 function actionUrl(key) {
@@ -409,34 +381,56 @@ function actionUrl(key) {
   return `https://github.com/${CONFIG.login}/${CONFIG.login}/issues/new?title=${encodeURIComponent(`mascot: ${key}`)}&body=${encodeURIComponent(body)}`;
 }
 
-function readme(user, v, state, pouches) {
+function readme(v, state, releases) {
+  const asset = (name) => `assets/${name}?v=${v[name]}`;
   const pic = (base, alt, width = '100%') =>
-    `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/${base}-dark.svg?v=${v[`${base}-dark.svg`]}"><img src="assets/${base}-light.svg?v=${v[`${base}-light.svg`]}" width="${width}" alt="${esc(alt)}"></picture>`;
+    `<picture><source media="(prefers-color-scheme: dark)" srcset="${asset(`${base}-dark.svg`)}"><img src="${asset(`${base}-light.svg`)}" width="${width}" alt="${esc(alt)}"></picture>`;
   const buttons = Object.keys(ACTIONS)
-    .map((k) => `<a href="${actionUrl(k)}">${pic(`action-${k}`, `${ACTIONS[k].label} the mascot`, '26%')}</a>`)
+    .map((k) => `  <a href="${actionUrl(k)}">${pic(`action-${k}`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
     .join('\n');
-  const tiles = (CONFIG.showcases || []).map(
-    (sc) => `<a href="https://github.com/${CONFIG.login}/${sc.repo}">${pic(`tile-${sc.slug}`, `${sc.title}: ${sc.blurb}`, '49%')}</a>`,
-  );
-  const grid = [];
-  for (let i = 0; i < tiles.length; i += 2) grid.push(tiles.slice(i, i + 2).join('\n'));
-  const next = (CONFIG.upcoming || []).map((u) => `<a href="https://github.com/${CONFIG.login}/${u.repo}">${esc(u.title)}</a>`).join(' · ');
-  const last = state.last ? ` · last visitor pressed ${state.last.toLowerCase()}` : '';
+  const hearts = '&hearts;'.repeat(state.hearts) + '&#9825;'.repeat(5 - state.hearts);
+  const last = state.last ? `last visitor pressed ${state.last.toLowerCase()}` : 'no visitors yet';
+  const projects = (CONFIG.showcases || [])
+    .map((sc) => {
+      const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
+      const release = releases[sc.repo];
+      const links = [
+        sc.download && `[${esc(sc.download.label)}](${link}/${sc.download.path})`,
+        sc.more && `[${esc(sc.more.label)}](${link}${sc.more.path.startsWith('#') ? '' : '/'}${sc.more.path})`,
+      ].filter(Boolean);
+      return `### [${esc(sc.title)}](${link})${release ? ` &middot; ${esc(release)}` : ''}
+
+${esc(sc.blurb)}<br>
+${sc.tags.map((t) => `\`${t}\``).join(' ')}${links.length ? ` &middot; ${links.join(' &middot; ')}` : ''}
+
+<p align="center"><a href="${link}"><img src="${sc.preview}" width="85%" alt="${esc(sc.previewAlt)}"></a></p>
+`;
+    })
+    .join('\n');
+  const upcoming = (CONFIG.upcoming || [])
+    .map(
+      (u) =>
+        `- **[${esc(u.title)}](https://github.com/${CONFIG.login}/${u.repo})** &mdash; ${esc(u.blurb.charAt(0).toLowerCase() + u.blurb.slice(1))} *(${esc(u.status.toLowerCase())})*`,
+    )
+    .join('\n');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
-<div align="center">
-  ${pic('hero', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.role}. I build ${CONFIG.build.map((b) => b.replace(/\.$/, '')).join(', ')}.`)}
-</div>
+
+${pic('hero', 'Gary Charbel (@GaryCharbel). Software engineer, Lebanon. I build software from the first sketch to production.')}
+
+${esc(CONFIG.intro)}
 
 <p align="center">
 ${buttons}
-<br><sub>Say hi to the mascot: each button opens an issue, and it reacts up there in about a minute${last}.</sub>
+  <br><sub>Mascot: ${state.word.toLowerCase()} &middot; ${hearts} &middot; ${last}</sub>
+  <br><sub>Each button opens an issue, and the mascot reacts above in about a minute.</sub>
 </p>
 
-<p align="center">
-${grid.join('\n<br>\n')}
-</p>
-${next ? `\n<p align="center"><sub>Next up: ${next}</sub></p>\n` : ''}
-${pic('stack', `Stack: ${pouches.flatMap(([, list]) => list.map(([n]) => n)).join(', ')}`)}
+## Projects
+
+${projects}${upcoming ? `\n## In progress\n\n${upcoming}\n` : ''}
+## Stack
+
+${pic('stack', 'Stack. Languages: Java, TypeScript, JavaScript, Dart, Rust, Python, Swift, C#, Luau. Frameworks: React, Next.js, Svelte, Node.js, .NET, Spring Boot, Flutter, Tauri. Data and tools: PostgreSQL, Supabase, Firebase, MySQL, Docker, Shopify, Roblox.')}
 `;
 }
 
@@ -476,57 +470,28 @@ if (allRepos.some((r) => r.isPrivate)) {
   console.log('Public-only token and no usable assets/stats.json cache: figures cover public repositories only.');
 }
 
-// The contribution total is cached too: a visitor run's token can count it differently.
-const contributions = totals.contributions ?? calendar.totalContributions;
 const pouches = inventoryItems(totals);
 const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
 const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
-const publicRepos = owned.filter((r) => !r.isPrivate).length;
 const mascotState = await loadState(join(out, 'mascot.json'));
 const shown = derive(mascotState);
 
 const releases = Object.fromEntries(owned.filter((r) => r.latestRelease).map((r) => [r.name, r.latestRelease.tagName]));
-const heroData = {
-  name: (user.name || user.login).trim(),
-  role: CONFIG.role,
-  build: CONFIG.build,
-  word: shown.word,
-  frames: moodFrames(shown.mood),
-  mood: shown.mood,
-  stats: [
-    { value: String(totals.repositories), label: `repos · ${publicRepos} public` },
-    { value: fmt(contributions).toLowerCase(), label: 'contributions' },
-    { value: String(langCount), label: 'languages' },
-    { value: String(stackCount), label: 'stacks' },
-  ],
-};
-heroData.label = `${heroData.name} (@${user.login}). ${CONFIG.role}. I build ${CONFIG.build.join(' ')} ${heroData.stats.map((st) => `${st.value} ${st.label}`).join(', ')}. The mascot is ${shown.word.toLowerCase()}.`;
-const tileMedia = {};
-for (const sc of CONFIG.showcases || []) tileMedia[sc.slug] = (await readFile(join(root, sc.tile))).toString('base64');
-const files = {};
-for (const [tn, t] of Object.entries(THEMES)) {
-  files[`hero-${tn}.svg`] = heroMin(heroData, t);
-  files[`stack-${tn}.svg`] = stackMin(pouches, LOGOS, t);
-  (CONFIG.showcases || []).forEach((sc, index) => {
-    files[`tile-${sc.slug}-${tn}.svg`] = tileMin({ ...sc, index, release: releases[sc.repo], media: tileMedia[sc.slug] }, t);
-  });
-  for (const k of Object.keys(ACTIONS)) {
-    const a = { ...ACTIONS[k], title: ACTIONS[k].label.charAt(0) + ACTIONS[k].label.slice(1).toLowerCase() };
-    files[`action-${k}-${tn}.svg`] = buttonMin(a, mascotState.counts[k], ACTIONS[k].mood === shown.mood, t);
-  }
-}
-// Remove cards that are no longer produced (older layouts, dropped showcases).
-for (const name of await readdir(out))
-  if (/^(header|contributions|inventory|quest-log|hero(-[a-z]+)?|stack(-[a-z]+)?|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z-]+|tile-[\w-]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
-    await rm(join(out, name));
+// The hero, the mascot buttons and the stack are hand-made cards from the README design
+// (assets/hero-*.svg, action-*.svg, stack-*.svg). The README links them with a content hash, so
+// GitHub's image cache refreshes when one changes.
+const cards = ['hero', 'stack', ...Object.keys(ACTIONS).map((k) => `action-${k}`)].flatMap((b) => [`${b}-dark.svg`, `${b}-light.svg`]);
 const versions = {};
-for (const [name, content] of Object.entries(files)) {
-  await writeFile(join(out, name), content);
-  versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
-}
-await writeFile(join(root, 'README.md'), readme(user, versions, shown, pouches));
-const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
+for (const name of cards) versions[name] = createHash('sha1').update(await readFile(join(out, name))).digest('hex').slice(0, 8);
+// Remove generated cards from earlier layouts.
+for (const name of await readdir(out))
+  if (
+    /^(header|contributions|inventory|quest-log|hero|stack|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|tile-[\w-]+|heading-[\w-]+)\.svg$/.test(name) ||
+    /^action-[a-z]+\.svg$/.test(name)
+  )
+    await rm(join(out, name));
+await writeFile(join(root, 'README.md'), readme(versions, shown, releases));
 console.log(
-  `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +
+  `Wrote README.md for @${user.login}: ${totals.repositories} repositories, ` +
     `${langCount} languages, ${stackCount} stacks; mascot ${shown.word.toLowerCase()}.`,
 );

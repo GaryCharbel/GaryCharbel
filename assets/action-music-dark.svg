@@ -1,13 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="54" viewBox="0 0 220 54" role="img" aria-label="Music: pressed 1 times"><title>Music: pressed 1 times</title>
-<style>.r{opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1}}
-.ic{transform-box:fill-box;transform-origin:center;animation:beat 4.8s ease-in-out 1s infinite}
-@keyframes beat{0%,30%,100%{transform:scale(1)}10%{transform:scale(1.18)}20%{transform:scale(.96)}}
-.sh{animation:sh 4.5s ease-in-out 1.2s infinite}@keyframes sh{0%{transform:translateX(0)}40%,100%{transform:translateX(310px)}}
-@media (prefers-reduced-motion:reduce){.ic,.sh{animation:none}}</style><g class="r" style="animation-delay:0.20s">
-<rect x="1" y="1" width="218" height="52" rx="26" fill="#10141b" fill-opacity="1" stroke="rgba(232,234,238,.14)" stroke-width="1.5"/>
-<g class="ic"><path fill="#ff7a4d" d="M33 18h9v3h-9zM33 21h3v3h-3zM39 21h6v3h-6zM33 24h3v3h-3zM42 24h3v3h-3zM33 27h3v3h-3zM27 30h9v3h-9zM24 33h12v3h-12zM27 36h6v3h-6z"/></g>
-<text x="60" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#e8eaee">Music</text>
-<text x="194" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" fill="rgba(232,234,238,.55)">1</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="MUSIC the mascot">
+<style>
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;src:url(data:font/woff2;base64,d09GMgABAAAAAAOUAA8AAAAABxAAAAM8AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqBmA/U1RBVEwAVBEICoMggnEBNgIkAw4LDgAEIAWESgcgG8oFIK4GYyLTuKtEKEVEK0XkPWrmbl/L5DJ/ief5X/vfPndmns1DVDJJNEG2xKKqJJVkmahREx4S0ULhVyTC+/tl7qW0vhNV+uZab1v6vxSVAA7VusIhsUTTFYO68SgkE3Uqt59GaEqRSE2omhqkKiT4rP8BfMtmIWh+w8ba5pq4HP9v8TnEHnE31gaJw7GBuoQCitoa5dHUMNEAA02cUidzfBQGwdpljaLXEgwBRUQjgoG5NvVsd/hiMKyGkQAKsdyO3uUmD5cRC8tEwPG67O35b4Byx6UA7DTXZx/gMQEU+qCPrTu2AvgI28Sr7v8/GH9HDoBAWV46WGhARE/BVL1Yqvdcs4V6gAOny3TPlKjN1Atp8gfkM2UvgEqUTAQIKKgwVZ9gqn6bgaGeoraNm19UfCSO99wiClw6MtIE0AFDNLiBF4AakPYEC4cba2bLD/9PdZls7wIGl2+4s6VcOvHu0/aSWZu2GWScQd1qm3bX+7nw8sNWcqx/kMsEa0FqNPMeSWLl2kuobdTLqyYcTuBwq/VLn0qca57mbGnT1jqWvdryiK2GK0pmm0VRTNtttuqZomCh1Z+Vyp8qu+pXr92qaPOqsdIBlf1P09PSQ+M1Wb5zjdU92vjvkX1Mp98d1+IIGiGVVKXFVBwjjSFpAJ3dOep7iBN1xkjhdpVBY1ae7v58k50dXEywfp08XT211S4pyBw++aKUfzra/fk2Nye4EOcCenWuicN+nxDE6iQ9qTymUl4rD1/VdW0ACMq6+uNYYypO6f72+qqf8OP34zeAH50vv9aOlpUHvgt0FBD+uFjZS8D/nZ8jgc9K2QsZIRUWZmE96Lin55XOhtMqBa07Kqn7eMstFXPdUsV4X6nKen+p2tpsU43ZCZAdq9OShGHuAw3yCJiAPD9votG8kW04vCsiQlMLgsGdXPKYmBOo/wYedYiFqIzAkmD8OCwOJkTEIdVVIRizNqSFI5JgdrQgCE+icexYEwFpaas4UsVhHAt1nV7p2XcfLB9RL9o2WpkI5+JOndIuaqENPeFwe+95EjaKCfXXDhKULEZ6UJJA0vM5vpBfXQ2hjeGGlNEIVREcRhmrDxgNDgQAAA==) format('woff2')}
+.bx{fill:#0B0E13;stroke:rgba(232,234,238,0.16);stroke-width:2}
+.tx{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15px;letter-spacing:1.5px;fill:#E8EAEE}
+</style>
+<rect class="bx" x="1" y="1" width="378" height="62"/>
+<text class="tx" x="190.0" y="38" text-anchor="middle">MUSIC</text>
 </svg>

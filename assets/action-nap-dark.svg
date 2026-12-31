@@ -1,13 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="54" viewBox="0 0 220 54" role="img" aria-label="Nap: pressed 1 times"><title>Nap: pressed 1 times</title>
-<style>.r{opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1}}
-.ic{transform-box:fill-box;transform-origin:center;animation:beat 4.8s ease-in-out 1s infinite}
-@keyframes beat{0%,30%,100%{transform:scale(1)}10%{transform:scale(1.18)}20%{transform:scale(.96)}}
-.sh{animation:sh 4.5s ease-in-out 1.2s infinite}@keyframes sh{0%{transform:translateX(0)}40%,100%{transform:translateX(310px)}}
-@media (prefers-reduced-motion:reduce){.ic,.sh{animation:none}}</style><g class="r" style="animation-delay:0.20s">
-<rect x="1" y="1" width="218" height="52" rx="26" fill="#10141b" fill-opacity="1" stroke="rgba(232,234,238,.14)" stroke-width="1.5"/>
-<g class="ic"><path fill="#ff7a4d" d="M24 18h15v3h-15zM33 21h3v3h-3zM30 24h3v3h-3zM27 27h3v3h-3zM24 30h15v3h-15z"/></g>
-<text x="60" y="34" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#e8eaee">Nap</text>
-<text x="194" y="34" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" fill="rgba(232,234,238,.55)">1</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" width="380" height="64" role="img" aria-label="NAP the mascot">
+<style>
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;src:url(data:font/woff2;base64,d09GMgABAAAAAALcAA8AAAAABiQAAAKCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqBmA/U1RBVEwARBEICoFMgT4BNgIkAwoLCgAEIAWESgcgGwMFEdWbJyF+JmRyPeyORVs3vmmzkwjK/uY9PR7+3+779rlVrz8ERDCHTM3wS/msycZZ42huSCoXEY8ssYZ5fvPJPZL//fkBMHWTawPmcwDIsqx7CzAPxwbqEkpsnS/gdR5SoAFAuk1wmGdGyWqBBwlUBiQhZEKgosaaitFjJ89WXg5lAArdVnupX9XNK7ZtVZ8Imc/T/PhPgXQmzcek7d/HUj1jOIkKAAIAJo7E90aYnhWXPpAVxwQBqW16RnMFIZSXUFtCa2nnuvXbAhu2rdgc1YRcfQmiEP8RP0rzkQkpqoMACRlqywRqy3VHeeUljDDV9DLi1mXf+7jsIwEgRBnVQA7Ko4ABmA7IAUlI5SvUrFKh0rJKSyrOrTh7UaW5bz6qe+1B80qF2sCLjx5FVimvuPSFhw8ld88ifOjBg4oVU3YMHsfhRyPo9MXTCyu1pdPnt5cMq/Fuj3u/VZ/ZtWu1mY/MeHbqwdLGhWlpTqvdq+0Z95c2yKekWa0Pmv3sz3Hr+/RfOWrkgFXr+ow72vLo0f4jR/YfMHJE/6NAIPXNj3zZYuWyaoP/L9/P/sDze+++CM+f3fmnQdqko1kxiiQQtMtL8wnk+1uEPDbSfAt1MsNsgdxl5X2sSACATEIlZ2Qir4CvARsa+5pNqnrCZgb7nc11jpZsQcOYyhTpGOtVQeW4AhWwV6Fq2If7qqsYnxqlpOrfGKURVosJ4FGExDfYCSwbYmILxxQTXJpkBUPYZNSpaWGgEat2PZ8rgzrTGUthLhRbtqWbDz8GbgLm7EmzEq+Wy6JrWTxdMb2e3Kogoi/RtIbig3RWktDbascLHQU3OWyReMNuKZDYhzKx6ogEAAAA) format('woff2')}
+.bx{fill:#0B0E13;stroke:rgba(232,234,238,0.16);stroke-width:2}
+.tx{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:15px;letter-spacing:1.5px;fill:#E8EAEE}
+</style>
+<rect class="bx" x="1" y="1" width="378" height="62"/>
+<text class="tx" x="190.0" y="38" text-anchor="middle">NAP</text>
 </svg>
