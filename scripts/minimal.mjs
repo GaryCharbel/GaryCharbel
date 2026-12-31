@@ -1,0 +1,109 @@
+// Minimal cards in the portfolio's style: its fonts, colours and gentle "rise" animation, each
+// drawn twice (light and dark) so the README can pick the visitor's theme with <picture>.
+import { readFileSync } from 'node:fs';
+import { flipbook, icon, xml } from './pixel.mjs';
+
+export const THEMES = {
+  light: { bg: '#f2efe8', card: '#f7f5f0', fg: '#14161b', dim: 'rgba(20,22,27,.72)', faint: 'rgba(20,22,27,.55)', line: 'rgba(20,22,27,.12)', grid: 'rgba(20,22,27,.07)', accent: '#c83f17' },
+  dark: { bg: '#0b0e13', card: '#10141b', fg: '#e8eaee', dim: 'rgba(232,234,238,.75)', faint: 'rgba(232,234,238,.55)', line: 'rgba(232,234,238,.14)', grid: 'rgba(232,234,238,.06)', accent: '#ff7a4d' },
+};
+
+// Bricolage Grotesque, Instrument Sans and JetBrains Mono (all SIL OFL 1.1), subset to basic Latin.
+const font = (f) => readFileSync(new URL(`./data/fonts/${f}.woff2`, import.meta.url)).toString('base64');
+const FONTS = `@font-face{font-family:B;src:url(data:font/woff2;base64,${font('bricolage')}) format('woff2');font-weight:200 800}
+@font-face{font-family:I;src:url(data:font/woff2;base64,${font('instrument')}) format('woff2');font-weight:400 700}
+@font-face{font-family:M;src:url(data:font/woff2;base64,${font('jetbrains')}) format('woff2')}`;
+const SYS = `-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
+const EASE = 'cubic-bezier(.2,.7,.2,1)';
+const RISE = `.r{opacity:0;animation:rise .8s ${EASE} forwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1}}`;
+const delay = (s) => `style="animation-delay:${s.toFixed(2)}s"`;
+
+const svg = (w, h, label, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${xml(label)}"><title>${xml(label)}</title>\n${body}\n</svg>\n`;
+
+export const W = 840;
+
+/** hero({ name, role, headline: [line, line], accent: word, stats: [{ value, label }], frames, label }, theme) */
+export function heroMin(d, t) {
+  const H = 336;
+  const s = 4;
+  const fb = flipbook('m', d.frames, W - 44 - 30 * s, 40, s);
+  let grid = '';
+  for (let x = 0; x <= W; x += 56) grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
+  for (let y = 0; y <= H; y += 56) grid += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
+  const cols = [250, 190, 150, 140];
+  let sx = 40;
+  const stats = d.stats
+    .map((st, i) => {
+      const g = `<g class="r" ${delay(0.8 + i * 0.08)}><text x="${sx}" y="286" font-family="B" font-weight="700" font-size="30" fill="${t.fg}">${xml(st.value)}</text><text x="${sx}" y="310" font-family="M" font-size="14" fill="${t.faint}">${xml(st.label)}</text></g>`;
+      sx += cols[i] ?? 150;
+      return g;
+    })
+    .join('');
+  const [l1, l2] = d.headline;
+  const words = d.name.split(' ');
+  const name = words.map((w, i) => `<tspan class="r" ${delay(0.15 + i * 0.12)}>${xml(w)}</tspan>`).join(' ');
+  const rest = l2.endsWith(d.accent) ? l2.slice(0, -d.accent.length) : l2;
+  const body = `<defs><clipPath id="c"><rect width="${W}" height="${H}" rx="18"/></clipPath>
+<radialGradient id="glow" cx="${W - 110}" cy="60" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${t.accent}" stop-opacity=".16"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs>
+${fb.defs}
+<style>${FONTS}
+${fb.style}${RISE}
+.cue{transform-box:fill-box;transform-origin:left;animation:cue 2.6s ease-in-out infinite}
+@keyframes cue{0%,100%{transform:scaleX(.3);opacity:.4}50%{transform:scaleX(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.cue{animation:none}}
+</style>
+<g clip-path="url(#c)">
+<rect width="${W}" height="${H}" fill="${t.bg}"/>
+<g stroke="${t.grid}" stroke-width="1">${grid}</g>
+<rect width="${W}" height="${H}" fill="url(#glow)"/>
+<g class="r" ${delay(0.05)}><rect class="cue" x="40" y="47" width="34" height="2" fill="${t.accent}"/><text x="86" y="53" font-family="M" font-size="15" fill="${t.faint}">${xml(d.role)}</text></g>
+<text x="37" y="124" font-family="B" font-weight="750" font-size="66" letter-spacing="-1.8" fill="${t.fg}">${name}</text>
+<g class="r" ${delay(0.45)}><text x="40" y="170" font-family="I" font-size="27" fill="${t.dim}">${xml(l1)}</text></g>
+<g class="r" ${delay(0.55)}><text x="40" y="204" font-family="I" font-size="27" fill="${t.dim}">${xml(rest)}<tspan fill="${t.accent}">${xml(d.accent)}</tspan></text></g>
+<rect x="40" y="242" width="${W - 80}" height="1.5" fill="${t.line}"/>
+${stats}
+<g class="r" ${delay(1.1)}>${fb.body}</g>
+</g>
+<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="18" fill="none" stroke="${t.line}"/>`;
+  return svg(W, H, d.label, body);
+}
+
+/** A quiet pill button: pixel icon, label, press count. The current mood's button is outlined in the accent. */
+export function buttonMin(a, count, active, t) {
+  const w = 260;
+  const h = 60;
+  const body = `<style>${RISE}</style><g class="r" ${delay(0.2)}>
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(h - 2) / 2}" fill="${active ? t.accent : t.card}" fill-opacity="${active ? 0.1 : 1}" stroke="${active ? t.accent : t.line}" stroke-width="1.5"/>
+${icon(a.icon, 26, 21, 3, t.accent)}
+<text x="64" y="38" font-family="${SYS}" font-size="20" font-weight="600" fill="${t.fg}">${xml(a.title)}</text>
+<text x="${w - 28}" y="37" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" fill="${t.faint}">${count}</text></g>`;
+  return svg(w, h, `${a.title}: pressed ${count} times`, body);
+}
+
+/** The stack: one row per group, a small label and the logos in a single colour, like the portfolio. */
+export function stackMin(groups, logos, t) {
+  const size = 30;
+  const gap = 20;
+  const rowH = 52;
+  const labelW = 190;
+  const pad = 26;
+  const H = pad * 2 + groups.length * rowH - (rowH - size);
+  let body = '';
+  groups.forEach(([label, items], gi) => {
+    const y = pad + gi * rowH;
+    body += `<g class="r" ${delay(0.1 + gi * 0.06)}><text x="${pad + 4}" y="${y + size / 2 + 5}" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" fill="${t.faint}">${xml(label.toLowerCase())}</text>`;
+    items.forEach(([name, it], i) => {
+      const x = pad + labelW + i * (size + gap);
+      const logo = it.slug && logos[it.slug];
+      body += logo
+        ? `<path transform="translate(${x} ${y}) scale(${size / 24})" fill="${t.fg}" fill-opacity=".82" d="${logo.path}"><title>${xml(name)}</title></path>`
+        : `<text x="${x + size / 2}" y="${y + size / 2 + 6}" text-anchor="middle" font-family="${SYS}" font-size="15" font-weight="700" fill="${t.fg}" fill-opacity=".82">${xml(it.label ?? name)}<title>${xml(name)}</title></text>`;
+    });
+    body += '</g>';
+  });
+  const label = 'Stack. ' + groups.map(([g, list]) => `${g.toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join('; ') + '.';
+  return svg(W, H, label, `<style>${RISE}</style><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="18" fill="${t.card}" stroke="${t.line}"/>${body}`);
+}
