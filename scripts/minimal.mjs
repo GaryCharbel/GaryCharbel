@@ -68,9 +68,7 @@ const MOTION = `.roll{animation-duration:1.4s;animation-timing-function:cubic-be
 .bob{animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px)}}
 .sh2{transform-box:fill-box;transform-origin:center;animation:sh2 3.2s ease-in-out infinite}@keyframes sh2{50%{transform:scaleX(.86);opacity:.6}}
 .br{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.55}}
-.rw{opacity:0;animation:rw 10s ${EASE} infinite backwards}
-@keyframes rw{0%{opacity:0;transform:translateY(18px)}4%,22%{opacity:1;transform:none}26%,100%{opacity:0;transform:translateY(-18px)}}
-@media (prefers-reduced-motion:reduce){.roll,.gl,.fl,.bob,.sh2,.br,.rw,.cue{animation:none}.rw0{opacity:1}}`;
+@media (prefers-reduced-motion:reduce){.roll,.gl,.fl,.bob,.sh2,.br,.cue{animation:none}.ul{animation:none;stroke-dashoffset:0}}`;
 
 /**
  * The hero: name and a rotating "I build ..." line on the left, the mascot large on the right with
@@ -78,11 +76,11 @@ const MOTION = `.roll{animation-duration:1.4s;animation-timing-function:cubic-be
  * d = { name, role, build: [phrases], stats: [{ value, label }], frames, mood, word, label }
  */
 export function heroMin(d, t) {
-  const H = 300;
+  const H = 324;
   const s = 7;
   const mw = 30 * s;
   const mx = W - 50 - mw;
-  const my = 118;
+  const my = 130;
   const mcx = mx + mw / 2;
   const fb = flipbook('m', d.frames, mx, my, s);
   let grid = '';
@@ -94,19 +92,22 @@ export function heroMin(d, t) {
   let rollCss = '';
   const stats = d.stats
     .map((st, i) => {
-      const num = rollNumber(st.value, sx, 248, 28, t.fg, 0.8 + i * 0.12, `n${i}`);
+      const num = rollNumber(st.value, sx, 272, 28, t.fg, 0.8 + i * 0.12, `n${i}`);
       rollCss += num.css;
-      const g = `${num.svg}<text class="r" ${delay(0.9 + i * 0.12)} x="${sx}" y="272" font-family="M" font-size="13" fill="${t.faint}">${xml(st.label)}</text>`;
+      const g = `${num.svg}<text class="r" ${delay(0.9 + i * 0.12)} x="${sx}" y="296" font-family="M" font-size="13" fill="${t.faint}">${xml(st.label)}</text>`;
       sx += cols[i] ?? 120;
       return g;
     })
     .join('');
-  // "I build" + a phrase that changes every 2.5 s
-  const bx = 40 + measure('I build ', 'instrument400', 30);
-  const per = 10 / d.build.length;
-  const words = d.build
-    .map((w, i) => `<text class="rw rw${i}" style="animation-delay:${(1 + i * per).toFixed(2)}s;animation-duration:${10}s" x="${bx.toFixed(1)}" y="176" font-family="B" font-weight="700" font-size="30" fill="${t.accent}">${xml(w)}</text>`)
-    .join('');
+  // the portfolio's headline, its last word in the accent and underlined as it lands
+  const [l1, l2] = d.headline;
+  const rest = l2.endsWith(d.accent) ? l2.slice(0, -d.accent.length) : l2;
+  const ux = 40 + measure(rest, 'instrument400', 27);
+  const uw = measure(d.accent.replace(/\.$/, ''), 'instrument400', 27);
+  const words = `<text class="r" ${delay(0.45)} x="40" y="166" font-family="I" font-size="27" fill="${t.dim}">${xml(l1)}</text>
+<text class="r" ${delay(0.55)} x="40" y="200" font-family="I" font-size="27" fill="${t.dim}">${xml(rest)}<tspan fill="${t.accent}">${xml(d.accent)}</tspan></text>
+<line class="ul" x1="${ux.toFixed(1)}" y1="208" x2="${(ux + uw).toFixed(1)}" y2="208" stroke="${t.accent}" stroke-width="2"/>`;
+  const ulCss = `.ul{stroke-dasharray:${uw.toFixed(0)};stroke-dashoffset:${uw.toFixed(0)};animation:ul .9s ${EASE} 1.05s forwards}@keyframes ul{to{stroke-dashoffset:0}}`;
   // the mascot's speech bubble and its floating hearts / notes / z's
   const bubbleText = d.word.toLowerCase();
   const bw = Math.round(measure(bubbleText, 'bricolage700', 15) + 44);
@@ -129,6 +130,7 @@ ${fb.defs}
 ${fb.style}${RISE}
 ${MOTION}
 ${rollCss}
+${ulCss}
 .cue{transform-box:fill-box;transform-origin:left;animation:cue 2.6s ease-in-out infinite}
 @keyframes cue{0%,100%{transform:scaleX(.3);opacity:.4}50%{transform:scaleX(1);opacity:1}}
 </style>
@@ -142,9 +144,8 @@ ${glints}
     .split(' ')
     .map((w, i) => `<tspan class="r" ${delay(0.15 + i * 0.12)}>${xml(w)}</tspan>`)
     .join(' ')}</text>
-<text class="r" ${delay(0.5)} x="40" y="176" font-family="I" font-size="30" fill="${t.dim}">I build</text>
 ${words}
-<rect x="40" y="208" width="${mx - 90}" height="1.5" fill="${t.line}"/>
+<rect x="40" y="230" width="${mx - 90}" height="1.5" fill="${t.line}"/>
 ${stats}
 <ellipse class="sh2" cx="${mcx}" cy="${my + 15 * s + 10}" rx="${mw * 0.38}" ry="7" fill="${t.fg}" opacity=".12"/>
 <g class="r" ${delay(1.1)}><g class="bob">${fb.body}</g></g>
