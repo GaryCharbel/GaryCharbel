@@ -523,6 +523,7 @@ const heroData = {
   headline: CONFIG.headline,
   accent: CONFIG.accent,
   frames: moodFrames(shown.mood),
+  mood: shown.mood,
   stats: [
     { value: String(totals.repositories), label: `repositories · ${publicRepos} public` },
     { value: fmt(contributions).toLowerCase(), label: 'contributions' },

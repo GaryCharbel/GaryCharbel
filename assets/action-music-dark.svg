@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="260" height="60" viewBox="0 0 260 60" role="img" aria-label="Music: pressed 1 times"><title>Music: pressed 1 times</title>
 <style>.r{opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1}}</style><g class="r" style="animation-delay:0.20s">
+@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1}}
+.ic{transform-box:fill-box;transform-origin:center;animation:beat 4.8s ease-in-out 1s infinite}
+@keyframes beat{0%,30%,100%{transform:scale(1)}10%{transform:scale(1.18)}20%{transform:scale(.96)}}
+.sh{animation:sh 4.5s ease-in-out 1.2s infinite}@keyframes sh{0%{transform:translateX(0)}40%,100%{transform:translateX(350px)}}
+@media (prefers-reduced-motion:reduce){.ic,.sh{animation:none}}</style><g class="r" style="animation-delay:0.20s">
 <rect x="1" y="1" width="258" height="58" rx="29" fill="#10141b" fill-opacity="1" stroke="rgba(232,234,238,.14)" stroke-width="1.5"/>
-<path fill="#ff7a4d" d="M35 21h9v3h-9zM35 24h3v3h-3zM41 24h6v3h-6zM35 27h3v3h-3zM44 27h3v3h-3zM35 30h3v3h-3zM29 33h9v3h-9zM26 36h12v3h-12zM29 39h6v3h-6z"/>
+<g class="ic"><path fill="#ff7a4d" d="M35 21h9v3h-9zM35 24h3v3h-3zM41 24h6v3h-6zM35 27h3v3h-3zM44 27h3v3h-3zM35 30h3v3h-3zM29 33h9v3h-9zM26 36h12v3h-12zM29 39h6v3h-6z"/></g>
 <text x="64" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="600" fill="#e8eaee">Music</text>
 <text x="232" y="37" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" fill="rgba(232,234,238,.55)">1</text></g>
 </svg>
