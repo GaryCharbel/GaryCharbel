@@ -8,11 +8,13 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIONS, derive, loadState } from './mascot.mjs';
-import { N, P, doc, flipbook, icon, mood, neon, stepped, text, textWidth } from './pixel.mjs';
+import { N, P, doc, flipbook, icon, mood, neon, text, textWidth, xml } from './pixel.mjs';
 
 const CONFIG = {
   login: 'GaryCharbel',
   tagline: 'Full Stack Software Engineer',
+  // A plain-text line under the hero: readable on any screen, by search and by screen readers.
+  intro: 'I build products end to end, from backend services to the apps people use every day. These are the ones I build in my own time, all open source.',
   // Languages for the inventory's LANGUAGES pouch, in this order. One shows only when it is
   // detected in my repos; every detected stack is shown (see ITEM for the pouches).
   languages: ['Java', 'TypeScript', 'JavaScript', 'Dart', 'Rust', 'Python', 'Swift', 'C#', 'Luau'],
@@ -399,149 +401,76 @@ function moodFrames(name) {
   ];
 }
 
-// Synthwave hero: the mascot against a striped sun on a scrolling neon grid, a glowing name that
-// glitches now and then, a holographic HUD and a scanner beam. All motion is CSS and stops with
-// reduced motion.
+// A calmer synthwave hero: the mascot against a striped sun on a slowly scrolling grid, the name
+// with a soft glow, and four big stats. All motion is CSS and stops with reduced motion.
 function heroSvg(user, stats, state) {
-  const h = 320;
-  const hz = 214; // horizon
-  const s = 7;
-  const mx = 52;
-  const my = hz - 15 * s + 6;
+  const h = 230;
+  const hz = 168; // horizon
+  const s = 6;
+  const mx = 40;
+  const my = hz - 15 * s + 4;
   const fb = flipbook('m', moodFrames(state.mood), mx, my, s);
   const sunCx = mx + 15 * s;
-  const sunR = 96;
+  const sunR = 78;
   let cuts = '';
-  for (let i = 0; i < 7; i++)
-    cuts += `<rect x="${sunCx - sunR}" y="${(hz - 64 + i * 10 + i * i * 0.6).toFixed(1)}" width="${sunR * 2}" height="${(1.5 + i * 0.9).toFixed(1)}" fill="#000"/>`;
-  const vx = sunCx + 160;
+  for (let i = 0; i < 6; i++)
+    cuts += `<rect x="${sunCx - sunR}" y="${(hz - 50 + i * 9 + i * i * 0.6).toFixed(1)}" width="${sunR * 2}" height="${(1.4 + i * 0.8).toFixed(1)}" fill="#000"/>`;
+  const vx = sunCx + 150;
   let rays = '';
-  for (let k = -18; k <= 18; k++) rays += `<line x1="${vx}" y1="${hz}" x2="${vx + k * 70}" y2="${h}"/>`;
+  for (let k = -16; k <= 16; k++) rays += `<line x1="${vx}" y1="${hz}" x2="${vx + k * 64}" y2="${h}"/>`;
   let rows = '';
-  for (let i = 0; i < 6; i++) rows += `<rect class="row" style="animation-delay:${(i * 0.5).toFixed(1)}s" x="0" y="${hz}" width="${W}" height="1.6"/>`;
-  const stars = [[30, 24], [210, 14], [330, 40], [480, 18], [560, 60], [700, 26], [800, 70], [120, 70], [410, 92], [760, 130], [640, 110]]
-    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.41).toFixed(2)}s" x="${x}" y="${y}" width="2" height="2" fill="#fff"/>`)
+  for (let i = 0; i < 4; i++) rows += `<rect class="row" style="animation-delay:${(i * 1.1).toFixed(1)}s" x="0" y="${hz}" width="${W}" height="1.4"/>`;
+  const stars = [[28, 22], [200, 14], [330, 34], [470, 16], [560, 52], [700, 22], [800, 60], [120, 60], [410, 80], [760, 120]]
+    .map(([x, y], i) => `<rect class="tw" style="animation-delay:${(i * 0.5).toFixed(2)}s" x="${x}" y="${y}" width="2" height="2" fill="#fff"/>`)
     .join('');
-  const tx = 320;
+  const tx = 290;
+  const room = W - tx - 24;
   const name = (user.name || user.login).trim().toUpperCase();
-  const nameScale = textWidth(name, 5) <= W - tx - 24 ? 5 : 4;
+  const ns = [6, 5, 4].find((z) => textWidth(name, z) <= room) ?? 4;
   const tagline = CONFIG.tagline.toUpperCase();
-  const hudW = Math.max(150, ...stats.map((st) => textWidth(st.label, 2) + 28));
-  const bracket = (x, y, w, bh) =>
-    `<path fill="none" stroke="${N.cyan}" stroke-width="2" filter="url(#glow)" d="M${x} ${y + 10}V${y}H${x + 10} M${x + w - 10} ${y}H${x + w}V${y + 10} M${x} ${y + bh - 10}V${y + bh}H${x + 10} M${x + w - 10} ${y + bh}H${x + w}V${y + bh - 10}"/>`;
-  const hud = stats
+  const tgs = textWidth(tagline, 3) <= room ? 3 : 2;
+  // Two rows of two stats: a big number, its label under it, an optional note beside the number.
+  const colW = room / 2;
+  const statsSvg = stats
     .map((st, i) => {
-      const x = tx + (i % 2) * (hudW + 16);
-      const y = 150 + Math.floor(i / 2) * 64;
-      return `<rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.sky}" opacity=".82"/><rect x="${x}" y="${y}" width="${hudW}" height="52" fill="${N.cyan}" opacity=".07"/>${bracket(x, y, hudW, 52)}
-${text(st.label, x + 14, y + 10, 2, N.cyanDim)}<g filter="url(#glow)">${text(st.value, x + 14, y + 26, 3, st.color)}</g>`;
+      const x = tx + (i % 2) * colW;
+      const y = 106 + Math.floor(i / 2) * 58;
+      const note = st.note ? text(st.note, x + textWidth(st.value, 4) + 10, y + 10, 2, N.dim) : '';
+      return `<g filter="url(#glow)">${text(st.value, x, y, 4, st.color)}</g>${note}${text(st.label, x, y + 28, 2, N.cyanDim)}`;
     })
     .join('\n');
-  let hearts = '';
-  for (let i = 0; i < 5; i++) hearts += icon('heart', mx + i * 22, 250, 3, i < state.hearts ? N.mag : '#3a2048');
-  // The dark plate behind the mood is as wide as its longest line, whatever the mood says.
-  const lastLine = state.last ? `LAST VISITOR: ${state.last}` : 'NO VISITORS YET';
-  const moodW = Math.max(116 + textWidth(state.word, 2), textWidth(lastLine, 2)) + 20;
   const style = `<style>
-${fb.style}.tw{opacity:.2;animation:tw 2.8s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
-.row{fill:${N.mag};opacity:0;animation:row 3s cubic-bezier(.55,0,1,.45) infinite}
-@keyframes row{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(${h - hz}px);opacity:.9}}
-.sweep{animation:sweep 5s linear infinite}@keyframes sweep{from{transform:translateY(-60px)}to{transform:translateY(${h}px)}}
-.gc,.gm{opacity:0;animation:glitch 4.5s steps(1,end) infinite}.gm{animation-delay:.05s}
-@keyframes glitch{0%,88%,100%{opacity:0;transform:none}89%{opacity:.85;transform:translate(-3px,1px)}91%{opacity:.85;transform:translate(3px,-1px)}93%{opacity:0}95%{opacity:.7;transform:translate(-2px,0)}96%{opacity:0}}
-.nm{animation:jit 4.5s steps(1,end) infinite}@keyframes jit{0%,88%,100%{transform:none}89%{transform:translate(1px,0)}91%{transform:translate(-1px,0)}93%{transform:none}}
-.blink{animation:blink 1.2s step-end infinite}@keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.tw,.row,.sweep,.gc,.gm,.nm,.blink{animation:none}.sweep{display:none}}
+${fb.style}.tw{opacity:.2;animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.8}}
+.row{fill:${N.mag};opacity:0;animation:row 4.4s cubic-bezier(.55,0,1,.45) infinite}
+@keyframes row{0%{transform:translateY(0);opacity:0}20%{opacity:.7}100%{transform:translateY(${h - hz}px);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.tw,.row{animation:none}}
 </style>`;
   const body = `<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a"/><stop offset=".7" stop-color="#1b0a3d"/><stop offset="1" stop-color="#3a0d4f"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05021a"/><stop offset=".72" stop-color="#170937"/><stop offset="1" stop-color="#2c0c45"/></linearGradient>
 <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.gold}"/><stop offset=".55" stop-color="#ff6a7a"/><stop offset="1" stop-color="${N.mag}"/></linearGradient>
-<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0638"/><stop offset="1" stop-color="#07021a"/></linearGradient>
-<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${N.cyan}" stop-opacity="0"/><stop offset=".5" stop-color="${N.cyan}" stop-opacity=".12"/><stop offset="1" stop-color="${N.cyan}" stop-opacity="0"/></linearGradient>
-<radialGradient id="halo"><stop offset="0" stop-color="${N.mag}" stop-opacity=".55"/><stop offset="1" stop-color="${N.mag}" stop-opacity="0"/></radialGradient>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170636"/><stop offset="1" stop-color="#07021a"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="${N.mag}" stop-opacity=".45"/><stop offset="1" stop-color="${N.mag}" stop-opacity="0"/></radialGradient>
 <mask id="sunmask"><rect width="${W}" height="${h}" fill="#fff"/>${cuts}</mask>
-<clipPath id="frame"><path d="${stepped(0, 0, W, h, 4)}"/></clipPath>
+<clipPath id="frame"><rect width="${W}" height="${h}" rx="16"/></clipPath>
 <clipPath id="ground"><rect x="0" y="${hz}" width="${W}" height="${h - hz}"/></clipPath>
 </defs>
 ${style}${fb.defs}
 <g clip-path="url(#frame)">
 <rect width="${W}" height="${h}" fill="url(#sky)"/>
 ${stars}
-<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR + 40}" fill="url(#halo)"/>
-<circle cx="${sunCx}" cy="${hz - 10}" r="${sunR}" fill="url(#sun)" mask="url(#sunmask)"/>
+<circle cx="${sunCx}" cy="${hz - 8}" r="${sunR + 34}" fill="url(#halo)"/>
+<circle cx="${sunCx}" cy="${hz - 8}" r="${sunR}" fill="url(#sun)" mask="url(#sunmask)"/>
 <rect x="0" y="${hz}" width="${W}" height="${h - hz}" fill="url(#floor)"/>
-<g clip-path="url(#ground)" stroke="${N.mag}" stroke-width="1.2" opacity=".55" filter="url(#glow)">${rays}</g>
-<g clip-path="url(#ground)" filter="url(#glow)">${rows}</g>
-<rect x="0" y="${hz - 1}" width="${W}" height="2" fill="${N.mag}" filter="url(#glow)"/>
-<ellipse cx="${sunCx}" cy="${hz + 8}" rx="${12 * s}" ry="6" fill="${N.cyan}" opacity=".35" filter="url(#soft)"/>
+<g clip-path="url(#ground)" stroke="${N.mag}" stroke-width="1" opacity=".45">${rays}</g>
+<g clip-path="url(#ground)">${rows}</g>
+<rect x="0" y="${hz - 1}" width="${W}" height="1.5" fill="${N.mag}" opacity=".8"/>
 ${fb.body}
-<rect x="${mx - 10}" y="240" width="${moodW}" height="66" fill="${N.sky}" opacity=".62"/>
-${hearts}${text(state.word, mx + 116, 252, 2, state.color)}
-${text(lastLine, mx, 282, 2, N.dim)}
-${text('PLAYER 1', tx, 30, 2, N.cyanDim)}
-<g class="gc">${text(name, tx, 48, nameScale, N.cyan)}</g><g class="gm">${text(name, tx, 48, nameScale, N.mag)}</g>
-<g class="nm" filter="url(#glow)">${text(name, tx, 48, nameScale, N.white)}</g>
-${text(tagline, tx, 92, textWidth(tagline, 3) <= W - tx - 24 ? 3 : 2, N.lav)}
-<g class="blink">${text('PRESS START', tx, 116, 2, N.gold)}</g>
-${hud}
-<rect class="sweep" x="0" y="0" width="${W}" height="60" fill="url(#beam)"/>
+<g filter="url(#glow)">${text(name, tx, 30, ns, N.white)}</g>
+${text(tagline, tx, 30 + 5 * ns + 14, tgs, N.lav)}
+${statsSvg}
 </g>
-<path fill="none" stroke="${N.cyan}" stroke-width="2" opacity=".85" filter="url(#glow)" d="${stepped(1, 1, W - 2, h - 2, 4)}"/>`;
-  return doc(W, h, `${user.name || user.login} (@${user.login}): ${CONFIG.tagline}. ${stats.map((st) => `${st.label.toLowerCase()} ${st.value}`).join(', ')}. The mascot is ${state.word.toLowerCase()}.`, body);
-}
-
-// ----------------------------------------------------------------------------- inventory
-function inventorySvg(pouches) {
-  if (!pouches.length) return doc(W, 60, 'Inventory: empty', `${neon(0, 0, W, 60, 5)}${text('INVENTORY EMPTY', 28, 24, 3, N.dim)}`);
-  const slot = 52;
-  const gap = 6;
-  const perRow = 6;
-  const colW = 384;
-  const colX = [28, 28 + colW + 16];
-  const top = 56;
-  let body = '';
-  let y = top;
-  const pos = [];
-  // The first pouch (languages) spans the full width; the others sit in pairs.
-  const rows = [[pouches[0]], ...Array.from({ length: Math.ceil((pouches.length - 1) / 2) }, (_, i) => pouches.slice(1 + i * 2, 3 + i * 2))];
-  for (const pair of rows) {
-    const full = pair.length === 1 && pair === rows[0];
-    const per = full ? 13 : perRow;
-    const rowH = Math.max(...pair.map(([, list]) => 32 + Math.ceil(list.length / per) * (slot + gap) + 8));
-    pair.forEach(([label, list], j) => {
-      const x0 = colX[j];
-      const pw = full ? colW * 2 + 16 : colW;
-      body += neon(x0, y, pw, rowH, 3, { stroke: N.mag, opacity: 0.55, width: 1.5, glow: false });
-      body += text(label, x0 + 14, y + 12, 2, N.gold) + text(String(list.length), x0 + pw - 14, y + 12, 2, N.dim, { anchor: 'end' });
-      list.forEach(([name, it], k) => {
-        const x = x0 + 12 + (k % per) * (slot + gap);
-        const sy = y + 32 + Math.floor(k / per) * (slot + gap);
-        pos.push([x, sy]);
-        body += neon(x, sy, slot, slot, 3, { stroke: N.cyan, fill: '#06021a', opacity: 0.35, width: 1.5, glow: false });
-        const logo = it.slug && LOGOS[it.slug];
-        if (logo) {
-          const sz = 26;
-          body += `<path transform="translate(${x + (slot - sz) / 2} ${sy + (slot - sz) / 2}) scale(${sz / 24})" shape-rendering="geometricPrecision" fill="${readable(logo.hex)}" d="${logo.path}"/>`;
-        } else {
-          body += text(it.label ?? name, x + slot / 2, sy + slot / 2 - 5, 2, it.color ?? N.lav, { anchor: 'middle' });
-        }
-      });
-    });
-    y += rowH + 10;
-  }
-  const h = y + 10;
-  const total = pouches.reduce((n, [, l]) => n + l.length, 0);
-  const cursor = `<g class="cur" filter="url(#glow)"><path fill="${N.gold}" d="M0 0h12v4H4v8H0z M${slot + 8} 0h-12v4h8v8h4z M0 ${slot + 8}h12v-4H4v-8H0z M${slot + 8} ${slot + 8}h-12v-4h8v-8h4z"/></g>`;
-  // The cursor hops from item to item, like browsing a game's item menu.
-  const n = pos.length;
-  const keys = pos.map(([x, py], i) => `${((i / n) * 100).toFixed(3)}%{transform:translate(${x - 4}px,${py - 4}px)}`).join('');
-  const style = `<style>.cur{transform:translate(${pos[0][0] - 4}px,${pos[0][1] - 4}px);animation:cur ${(n * 0.7).toFixed(1)}s step-end infinite}@keyframes cur{${keys}}@media (prefers-reduced-motion:reduce){.cur{animation:none}}</style>`;
-  const label = `Inventory, ${total} items. ` + pouches.map(([p, l]) => `${p.toLowerCase()}: ${l.map(([nm]) => nm).join(', ')}`).join('; ') + '.';
-  return doc(W, h, label, `${style}
-${neon(0, 0, W, h, 5)}
-<g filter="url(#glow)">${text('INVENTORY', 28, 22, 3, N.white)}</g>${text(`${total} ITEMS`, W - 28, 24, 2, N.cyanDim, { anchor: 'end' })}
-${body}${cursor}`);
+<rect x=".5" y=".5" width="${W - 1}" height="${h - 1}" rx="16" fill="none" stroke="${N.cyan}" stroke-opacity=".35"/>`;
+  return doc(W, h, `${user.name || user.login} (@${user.login}): ${CONFIG.tagline}. ${stats.map((st) => `${st.label.toLowerCase()} ${st.value}${st.note ? ` (${st.note.toLowerCase()})` : ''}`).join(', ')}. The mascot is ${state.word.toLowerCase()}.`, body);
 }
 
 // ------------------------------------------------------------------------- action buttons
@@ -549,205 +478,53 @@ function buttonSvg(key, count, active) {
   const a = ACTIONS[key];
   const w = 200;
   const h = 56;
-  const body = `${neon(0, 0, w, h, 4, { stroke: active ? N.mag : N.cyan, opacity: active ? 1 : 0.8 })}
-<g${active ? ' filter="url(#glow)"' : ''}>${icon(a.icon, 18, 18, 3, active ? N.mag : N.cyan)}</g>${text(a.label, 48, 20, 3, N.white)}${text(String(count), w - 18, 22, 2, N.dim, { anchor: 'end' })}`;
+  const body = `${neon(0, 0, w, h, 4, { stroke: active ? N.mag : N.cyan, opacity: active ? 1 : 0.6, glow: active })}
+${icon(a.icon, 18, 18, 3, active ? N.mag : N.cyan)}${text(a.label, 48, 20, 3, N.white)}${text(String(count), w - 18, 22, 2, N.dim, { anchor: 'end' })}`;
   return doc(w, h, `${a.label}: ${count}`, body);
 }
 
-// ---------------------------------------------------------------------------- level bars
-function levelSvg(sc, n, release) {
-  const h = 92;
-  const play = 'PLAY >';
-  const pw = textWidth(play, 3) + 36;
-  const room = W - pw - 48; // everything left of the PLAY button
-  // The release chip always shows: other tags give way first when space runs out.
-  const chipW = (t) => textWidth(t.toUpperCase(), 2) + 20;
-  const keep = [];
-  let used = 28 + (release ? chipW(release) + 8 : 0);
-  for (const t of sc.tags) {
-    if (used + chipW(t) > room) break;
-    keep.push(t);
-    used += chipW(t) + 8;
-  }
-  if (release) keep.push(release);
-  let x = 28;
-  let chips = '';
-  for (const t of keep.map((t) => t.toUpperCase())) {
-    chips += neon(x, 52, chipW(t), 26, 2, { stroke: N.cyan, opacity: 0.45, width: 1.5, glow: false, fill: '#06021a' }) + text(t, x + 10, 60, 2, N.lav);
-    x += chipW(t) + 8;
-  }
-  const lvl = `LEVEL ${String(n).padStart(2, '0')}`;
-  const titleX = 28 + textWidth(lvl, 2) + 16;
-  const title = sc.title.toUpperCase();
-  const ts = [4, 3, 2].find((sz) => titleX + textWidth(title, sz) <= room) ?? 2;
-  const body = `${neon(0, 0, W, h, 5)}
-${text(lvl, 28, 18, 2, sc.color)}<g filter="url(#glow)">${text(title, titleX, 18 - (ts - 2) * 2, ts, N.white)}</g>
-${chips}
-${neon(W - pw - 24, 26, pw, 42, 4, { stroke: N.mag })}<g class="blink" filter="url(#glow)">${text(play, W - pw / 2 - 24, 40, 3, N.gold, { anchor: 'middle' })}</g>
-<style>.blink{animation:blink 1.4s step-end infinite}@keyframes blink{70%{opacity:.35}}@media (prefers-reduced-motion:reduce){.blink{animation:none}}</style>`;
-  return doc(W, h, `Level ${n}: ${sc.title}. ${sc.blurb}`, body);
-}
-
-// ------------------------------------------------------------------------------ headings
-function headingSvg(title, note) {
-  const h = 60;
-  const body = `${neon(0, 14, W, 46, 4)}
-<g filter="url(#glow)">${icon('heart', 22, 28, 3, N.mag)}${text(title, 52, 31, 3, N.white)}</g>${text(note, W - 24, 33, 2, N.cyanDim, { anchor: 'end' })}`;
-  return doc(W, h, `${title}, ${note}`, body);
-}
-
-// ----------------------------------------------------------------------------- quest log
-function questSvg(calendar, contributions) {
-  const weeks = calendar.weeks;
-  const cell = 11;
-  const step = 14;
-  const gx = (W - weeks.length * step + 3) / 2;
-  const gy = 78;
-  const h = gy + 7 * step + 46;
-  const counts = weeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount)).filter((c) => c > 0).sort((a, b) => a - b);
-  const q = (p) => counts[Math.floor(p * (counts.length - 1))] ?? 1;
-  const cuts = [q(0.25), q(0.5), q(0.75)];
-  const level = (c) => (c === 0 ? 0 : c <= cuts[0] ? 1 : c <= cuts[1] ? 2 : c <= cuts[2] ? 3 : 4);
-  const heat = ['#150a30', '#3b1466', '#8a1f8f', N.mag, N.cyan];
-  const by = heat.map(() => []);
-  let months = '';
-  let lastMonth = -1;
-  weeks.forEach((w, wi) => {
-    const first = new Date(w.contributionDays[0].date + 'T00:00:00Z');
-    if (first.getUTCMonth() !== lastMonth && first.getUTCDate() <= 7 && wi < weeks.length - 2) {
-      lastMonth = first.getUTCMonth();
-      months += text(first.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(), gx + wi * step, gy - 18, 2, N.dim);
+// ---------------------------------------------------------------------------------- stack
+// One clean strip of logos, languages first, a thin divider between groups. The names are in
+// the image's label (and in the README text), so it reads without the logos too.
+function stackSvg(pouches) {
+  const items = pouches.flatMap(([p, list], gi) => list.map(([name, it]) => ({ name, it, gi })));
+  const size = 28;
+  const gap = 18;
+  const divider = 22;
+  const perRow = 14;
+  const pad = 22;
+  const rows = [];
+  let row = [];
+  for (const item of items) {
+    if (row.length === perRow) {
+      rows.push(row);
+      row = [];
     }
-    for (const d of w.contributionDays) {
-      const dow = new Date(d.date + 'T00:00:00Z').getUTCDay();
-      by[level(d.contributionCount)].push(`M${gx + wi * step} ${gy + dow * step}h${cell}v${cell}h${-cell}z`);
-    }
-  });
-  // The busiest days glow.
-  const cells = by.map((d, i) => (d.length ? `<path fill="${heat[i]}"${i >= 3 ? ' filter="url(#glow)"' : ''} d="${d.join('')}"/>` : '')).join('');
-  const total = contributions.toLocaleString('en-US');
-  let legend = '';
-  heat.forEach((c, i) => (legend += `<path fill="${c}" d="M${W - 150 + i * 16} ${h - 30}h${cell}v${cell}h${-cell}z"/>`));
-  const body = `${neon(0, 0, W, h, 5)}
-<g filter="url(#glow)">${text('QUEST LOG', 28, 22, 3, N.white)}</g>${text(`${total} CONTRIBUTIONS IN THE LAST YEAR`, W - 28, 24, 2, N.gold, { anchor: 'end' })}
-${months}${cells}
-${text('LESS', W - 200, h - 28, 2, N.dim)}${legend}${text('MORE', W - 66, h - 28, 2, N.dim)}`;
-  return doc(W, h, `${total} contributions in the last year`, body);
-}
-
-
-// --------------------------------------------------------------------------- locked levels
-// Projects that are still in planning or early development: a compact card with a padlock, the
-// status and a small pixel scene drawn here (there are no real screenshots yet). Move an entry to
-// CONFIG.showcases once the project has a release and real media.
-const LOCK = ['01110', '10001', '10001', '11111', '11011', '11011', '11111'];
-const PIECE = {
-  pawn: ['00000', '00100', '01110', '00100', '01110', '11111'],
-  knight: ['00110', '01111', '11011', '00111', '01110', '11111'],
-  king: ['00100', '01110', '00100', '01110', '01110', '11111'],
-  queen: ['10101', '11111', '01110', '01110', '01110', '11111'],
-};
-const bitsPath = (rows, x0, y0, s) => {
-  let d = '';
-  rows.forEach((row, r) => [...row].forEach((b, c) => { if (b === '1') d += `M${x0 + c * s} ${y0 + r * s}h${s}v${s}h${-s}z`; }));
-  return d;
-};
-
-function lockedArt(kind, x, y, w, h) {
-  if (kind === 'mascot') {
-    // A browser window; the mascot strolls along the bottom of the page.
-    const s = 3;
-    const fb = flipbook('k', moodFrames('idle'), 0, 0, s);
-    const tabs = `<rect x="${x}" y="${y}" width="${w}" height="16" fill="#1a1040"/>${[0, 1, 2].map((i) => `<rect x="${x + 8 + i * 9}" y="${y + 6}" width="5" height="5" fill="${[N.mag, N.gold, N.cyan][i]}"/>`).join('')}<rect x="${x + 44}" y="${y + 3}" width="90" height="13" fill="#2a1a5e"/>${text('TWITCH', x + 52, y + 7, 1, N.lav)}`;
-    const lines = [0, 1, 2].map((i) => `<rect x="${x + 16}" y="${y + 28 + i * 12}" width="${[220, 160, 190][i]}" height="5" fill="#2a1d5e"/>`).join('');
-    return {
-      style: `${fb.style}.walk{animation:walk 9s linear infinite}@keyframes walk{0%{transform:translate(${x + 4}px,${y + h - 48}px)}50%{transform:translate(${x + w - 96}px,${y + h - 48}px)}50.01%{transform:translate(${x + w - 96}px,${y + h - 48}px) scaleX(-1) translateX(-90px)}100%{transform:translate(${x + 4}px,${y + h - 48}px) scaleX(-1) translateX(-90px)}}@media (prefers-reduced-motion:reduce){.walk{animation:none;transform:translate(${x + 4}px,${y + h - 48}px)}}`,
-      defs: fb.defs,
-      body: `${tabs}${lines}<rect x="${x}" y="${y + h - 3}" width="${w}" height="3" fill="${N.mag}" filter="url(#glow)"/><g class="walk">${fb.body}</g>`,
-    };
+    row.push(item);
   }
-  if (kind === 'chess') {
-    // A board mid-opening, and the moves the model reads as plain text.
-    const c = 12;
-    const bx = x + 14;
-    const by = y + (h - 8 * c) / 2;
-    let light = '';
-    let dark = '';
-    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) ((r + f) % 2 ? (dark += `M${bx + f * c} ${by + r * c}h${c}v${c}h${-c}z`) : (light += `M${bx + f * c} ${by + r * c}h${c}v${c}h${-c}z`));
-    const at = (f, r) => [bx + f * c + 1, by + r * c + 3];
-    const white = [['pawn', 4, 4], ['knight', 5, 5], ['king', 4, 7], ['queen', 3, 7]].map(([p, f, r]) => bitsPath(PIECE[p], ...at(f, r), 2)).join('');
-    const black = [['pawn', 4, 3], ['knight', 2, 2], ['king', 4, 0], ['queen', 3, 0]].map(([p, f, r]) => bitsPath(PIECE[p], ...at(f, r), 2)).join('');
-    const tx = bx + 8 * c + 22;
-    const moves = ['1. E4 E5', '2. NF3 NC6', '3. ?'];
-    return {
-      style: `.cur{animation:blink 1s step-end infinite}@keyframes blink{50%{opacity:0}}.bar{transform-box:fill-box;transform-origin:left;animation:bar 2.4s ease-in-out infinite alternate}@keyframes bar{from{transform:scaleX(.35)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.cur,.bar{animation:none}}`,
-      defs: '',
-      body: `<path fill="#2a1d5e" d="${light}"/><path fill="#15102e" d="${dark}"/><path fill="${N.white}" d="${white}"/><path fill="${N.mag}" d="${black}"/>
-${moves.map((m, i) => text(m, tx, y + 18 + i * 18, 2, i === 2 ? N.gold : N.lav)).join('')}<rect class="cur" x="${tx + textWidth('3. ?', 2) + 4}" y="${y + 54}" width="8" height="10" fill="${N.gold}"/>
-${['BC4', 'D4', 'NC3'].map((m, i) => `${text(m, tx, y + 68 + i * 12, 1, N.dim)}<rect class="bar" style="animation-delay:${i * 0.4}s" x="${tx + 26}" y="${y + 68 + i * 12}" width="${[90, 60, 40][i]}" height="5" fill="${[N.cyan, N.mag, N.lav][i]}"/>`).join('')}`,
-    };
-  }
-  if (kind === 'mountain') {
-    // One continuous mountain, with three climbers chained together on the way up.
-    const steps = [];
-    const base = y + h;
-    const peakX = x + w * 0.58;
-    let d = `M${x} ${base}`;
-    for (let i = 0; i <= 12; i++) {
-      const px = x + (i / 12) * w;
-      const height = Math.max(0, 1 - Math.abs(px - peakX) / (w * 0.6)) ** 1.2;
-      const py = Math.round(base - 8 - height * (h - 18));
-      d += `V${py}H${Math.round(px + w / 12)}`;
-      steps.push([px, py]);
-    }
-    d += `V${base}Z`;
-    const climbers = [[0.36, 0], [0.43, 0], [0.5, 0]].map(([fx], i) => {
-      const cx = Math.round(x + fx * w);
-      const cy = steps.find(([px]) => px >= cx)?.[1] ?? base;
-      return [cx, cy - 8, i];
+  if (row.length) rows.push(row);
+  const rowH = size + 22;
+  const h = pad * 2 + rows.length * rowH - 22;
+  let body = '';
+  rows.forEach((r, ri) => {
+    const widths = r.map((item, i) => size + (i && r[i - 1].gi !== item.gi ? gap + divider : i ? gap : 0));
+    let x = (W - widths.reduce((a, b) => a + b, 0)) / 2;
+    const y = pad + ri * rowH;
+    r.forEach((item, i) => {
+      if (i && r[i - 1].gi !== item.gi) {
+        x += gap + divider / 2;
+        body += `<rect x="${x - 0.5}" y="${y + 2}" width="1" height="${size - 4}" fill="#ffffff" opacity=".14"/>`;
+        x += divider / 2;
+      } else if (i) x += gap;
+      const logo = item.it.slug && LOGOS[item.it.slug];
+      if (logo)
+        body += `<path transform="translate(${x} ${y}) scale(${size / 24})" shape-rendering="geometricPrecision" fill="${readable(logo.hex)}" d="${logo.path}"><title>${xml(item.name)}</title></path>`;
+      else body += `<text x="${x + size / 2}" y="${y + size / 2 + 5}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="700" fill="${item.it.color ?? N.lav}">${xml(item.it.label ?? item.name)}</text>`;
+      x += size;
     });
-    const chain = climbers.slice(1).map(([cx, cy], i) => `<path d="M${climbers[i][0] + 3} ${climbers[i][1] + 3}L${cx} ${cy + 3}" stroke="${N.gold}" stroke-width="1.5" stroke-dasharray="2 2"/>`).join('');
-    const people = climbers.map(([cx, cy, i]) => `<g class="hop" style="animation-delay:${i * 0.25}s"><rect x="${cx}" y="${cy}" width="4" height="4" fill="${[N.cyan, N.mag, N.lav][i]}"/><rect x="${cx}" y="${cy + 4}" width="4" height="4" fill="#f4f0ff"/></g>`).join('');
-    return {
-      style: `.hop{animation:hop 1.2s steps(2,end) infinite}@keyframes hop{50%{transform:translateY(-2px)}}@media (prefers-reduced-motion:reduce){.hop{animation:none}}`,
-      defs: `<linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d2a9e"/><stop offset="1" stop-color="#1a0b3d"/></linearGradient>`,
-      body: `<path fill="url(#mt)" d="${d}"/><path fill="#f4f0ff" opacity=".85" d="M${Math.round(peakX - 14)} ${Math.min(...steps.map((s2) => s2[1])) + 0}h28v6h-28z"/>${chain}${people}${text('15+ REGIONS', x + 6, y + 6, 1, N.dim)}`,
-    };
-  }
-  // dashboard: a window with branches and pull request badges
-  const rows = [['MAIN', N.cyan, 'MERGED', N.green ?? '#2fd37f'], ['FEAT/LOGIN', N.mag, 'BLOCKED', '#ff2e3a'], ['FIX/CACHE', N.lav, 'REVIEW', N.gold]];
-  return {
-    style: `.ping{animation:ping 1.6s ease-in-out infinite}@keyframes ping{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.ping{animation:none}}`,
-    defs: '',
-    body: `<rect x="${x}" y="${y}" width="58" height="${h}" fill="#140d33"/>${[0, 1, 2, 3].map((i) => `<rect x="${x + 10}" y="${y + 12 + i * 14}" width="${i ? 30 : 38}" height="5" fill="${i ? '#2a1d5e' : N.cyan}"/>`).join('')}
-${rows.map(([b, col, st, sc], i) => {
-      const ry = y + 14 + i * 30;
-      const dots = [0, 1, 2, 3].map((k) => `<rect x="${x + 76 + k * 22}" y="${ry + 4}" width="7" height="7" fill="${col}"/>`).join('');
-      return `<rect x="${x + 76}" y="${ry + 7}" width="70" height="1.5" fill="${col}" opacity=".6"/>${dots}${text(b, x + 172, ry + 3, 1, N.white)}<g class="ping"><rect x="${x + w - 74}" y="${ry}" width="64" height="15" fill="${sc}" opacity=".18"/><rect x="${x + w - 74}" y="${ry}" width="64" height="15" fill="none" stroke="${sc}"/></g>${text(st, x + w - 42, ry + 5, 1, sc, { anchor: 'middle' })}`;
-    }).join('')}`,
-  };
-}
-
-function lockedSvg(up, n) {
-  const w = 412;
-  const h = 214;
-  const art = lockedArt(up.art, 16, 44, w - 32, 106);
-  const status = up.status.toUpperCase();
-  const sw = textWidth(status, 1) + 16;
-  const stColor = /DEVELOP/.test(status) ? N.cyan : N.gold;
-  const title = up.title.toUpperCase();
-  const ts = textWidth(title, 3) <= w - 40 ? 3 : 2;
-  const body = `<defs>${art.defs}<clipPath id="art"><rect x="16" y="44" width="${w - 32}" height="106"/></clipPath></defs>
-<style>${art.style}</style>
-${neon(0, 0, w, h, 4, { opacity: 0.75 })}
-${new Array(1).fill(0).map(() => `<path fill="${N.dim}" d="${bitsPath(LOCK, 16, 15, 2)}"/>`).join('')}${text(`LEVEL ${String(n).padStart(2, '0')}`, 32, 17, 2, N.dim)}
-<rect x="${w - sw - 16}" y="12" width="${sw}" height="18" fill="${stColor}" opacity=".14"/><rect x="${w - sw - 16}" y="12" width="${sw}" height="18" fill="none" stroke="${stColor}"/>${text(status, w - 16 - sw / 2, 19, 1, stColor, { anchor: 'middle' })}
-<rect x="16" y="44" width="${w - 32}" height="106" fill="#08041c"/>
-<g clip-path="url(#art)">${art.body}</g>
-<rect x="16" y="44" width="${w - 32}" height="106" fill="none" stroke="${N.cyan}" stroke-opacity=".25"/>
-<g filter="url(#glow)">${text(title, 18, 162, ts, N.white)}</g>
-${text(up.blurb.toUpperCase(), 18, 192, 1, N.lav)}${text('COMING SOON >', w - 18, 192, 1, N.gold, { anchor: 'end' })}`;
-  return doc(w, h, `Level ${n}, locked: ${up.title}, ${up.status.toLowerCase()}. ${up.blurb}.`, body);
+  });
+  const label = 'Stack: ' + pouches.map(([p, list]) => `${p.toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join('; ') + '.';
+  return doc(W, h, label, `<rect x=".5" y=".5" width="${W - 1}" height="${h - 1}" rx="14" fill="#0d0a1f" stroke="${N.cyan}" stroke-opacity=".25"/>${body}`);
 }
 
 // --------------------------------------------------------------------------------- README
@@ -758,7 +535,7 @@ function actionUrl(key) {
 
 function details(sc, link) {
   const wn = sc.whatsNew;
-  if (!wn && !sc.still && !sc.download) return '';
+  if (!wn && !sc.still) return '';
   const parts = [];
   if (wn?.image) parts.push(`<p align="center"><img src="${wn.image}" width="100%" alt="${esc(wn.imageAlt)}"></p>`);
   if (wn)
@@ -767,9 +544,8 @@ function details(sc, link) {
     );
   if (sc.still)
     parts.push(`<p align="center"><img src="${sc.still}" width="360" alt="${esc(sc.stillAlt)}"><br><sub>${esc(sc.stillCaption)}</sub></p>`);
-  if (sc.download) parts.push(`<p align="center"><a href="${link}/${sc.download.path}"><b>${esc(sc.download.label)}</b></a></p>`);
   return `<details>
-<summary><b>${esc(wn?.summary || `More about ${sc.title}`)}</b></summary>
+<summary>${esc(wn?.summary || `More about ${sc.title}`)}</summary>
 <br>
 
 ${parts.join('\n\n')}
@@ -778,58 +554,50 @@ ${parts.join('\n\n')}
 `;
 }
 
-function readme(user, v, state, contributions) {
+function readme(user, v, releases, pouches) {
   const img = (file, alt, width = '100%') => `<img src="assets/${file}?v=${v[file]}" width="${width}" alt="${esc(alt)}">`;
   const buttons = Object.keys(ACTIONS)
-    .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '200')}</a>`)
+    .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
     .join('\n');
-  const levels = (CONFIG.showcases || [])
+  const projects = (CONFIG.showcases || [])
     .map((sc) => {
       const link = `https://github.com/${CONFIG.login}/${sc.repo}`;
-      return `<div align="center">
-  <a href="${link}">${img(`level-${sc.slug}.svg`, `${sc.title}: ${sc.blurb}`)}</a>
-  <a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
-  <sub>${esc(sc.previewCaption)}</sub>
-</div>
+      const release = releases[sc.repo];
+      const tags = sc.tags.map((t) => `\`${t}\``).join(' ');
+      const dl = sc.download ? ` · [${esc(sc.download.label)}](${link}/${sc.download.path})` : '';
+      return `### [${esc(sc.title)}](${link})${release ? ` · ${esc(release)}` : ''}
+
+${esc(sc.blurb)}<br>
+${tags}${dl}
+
+<a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
 
 ${details(sc, link)}`;
     })
-    .join('\n<br>\n\n');
-  const up = CONFIG.upcoming || [];
-  const cards = up.map((u) => `<a href="https://github.com/${CONFIG.login}/${u.repo}">${img(`locked-${u.slug}.svg`, `${u.title} (${u.status.toLowerCase()}): ${u.blurb}`, '49%')}</a>`);
-  const locked = up.length
-    ? `
-<div align="center">
-  ${img('heading-locked.svg', 'Locked levels, coming soon')}
-</div>
-
-<p align="center">
-${cards.map((c, i) => `  ${c}${i % 2 ? '<br>' : ''}`).join('\n')}
-</p>
-`
-    : '';
+    .join('\n');
+  const upcoming = (CONFIG.upcoming || [])
+    .map((u) => `- **[${esc(u.title)}](https://github.com/${CONFIG.login}/${u.repo})**: ${esc(u.blurb)} *(${esc(u.status.toLowerCase())})*`)
+    .join('\n');
+  const stackNames = pouches.map(([p, list]) => `${p.charAt(0)}${p.slice(1).toLowerCase()}: ${list.map(([n]) => n).join(', ')}`).join(' · ');
   return `<!-- Generated by scripts/generate.mjs. Edit the CONFIG block there, not this file. -->
 <div align="center">
   ${img('hero.svg', `${(user.name || user.login).trim()} (@${user.login}). ${CONFIG.tagline}`)}
-  ${img('inventory.svg', 'Inventory: the languages and stacks I use')}
 </div>
 
-<p align="center"><sub>Say hi to my mascot! Each button opens an issue: press <b>Submit</b> and it reacts on this page in about a minute.</sub></p>
+<p align="center">${esc(CONFIG.intro)}</p>
+
 <p align="center">
 ${buttons}
+  <br><sub>Say hi to my mascot: each button opens an issue, and it reacts up there in about a minute.</sub>
 </p>
 
-<div align="center">
-  ${img('heading-levels.svg', 'Select a level')}
-</div>
+## Projects
 
-${levels}
-<br>
-${locked}
+${projects}
+${upcoming ? `\n## In progress\n\n${upcoming}\n` : ''}
+## Stack
 
-<div align="center">
-  ${img('quest-log.svg', `${contributions} contributions in the last year`)}
-</div>
+${img('stack.svg', `Stack: ${stackNames}`)}
 `;
 }
 
@@ -874,8 +642,9 @@ const contributions = totals.contributions ?? calendar.totalContributions;
 const pouches = inventoryItems(totals);
 const langCount = pouches.find(([p]) => p === 'LANGUAGES')?.[1].length ?? 0;
 const stackCount = pouches.filter(([p]) => p !== 'LANGUAGES').reduce((n, [, l]) => n + l.length, 0);
+const publicRepos = owned.filter((r) => !r.isPrivate).length;
 const stats = [
-  { label: 'REPOS', value: String(totals.repositories), color: P.lav },
+  { label: 'REPOS', value: String(totals.repositories), note: `${publicRepos} PUBLIC`, color: P.lav },
   { label: 'CONTRIBUTIONS', value: fmt(contributions).toUpperCase(), color: P.gold },
   { label: 'LANGUAGES', value: String(langCount), color: P.green },
   { label: 'STACKS', value: String(stackCount), color: P.pink },
@@ -883,31 +652,22 @@ const stats = [
 const mascotState = await loadState(join(out, 'mascot.json'));
 const shown = derive(mascotState);
 
+const releases = Object.fromEntries(owned.filter((r) => r.latestRelease).map((r) => [r.name, r.latestRelease.tagName]));
 const files = {
   'hero.svg': heroSvg(user, stats, shown),
-  'inventory.svg': inventorySvg(pouches),
-  'heading-levels.svg': headingSvg('SELECT A LEVEL', `${(CONFIG.showcases || []).length} LEVELS`),
-  'quest-log.svg': questSvg(calendar, contributions),
+  'stack.svg': stackSvg(pouches),
 };
 for (const k of Object.keys(ACTIONS)) files[`action-${k}.svg`] = buttonSvg(k, mascotState.counts[k], ACTIONS[k].mood === shown.mood);
-(CONFIG.showcases || []).forEach((sc, i) => {
-  const release = owned.find((r) => r.name === sc.repo)?.latestRelease?.tagName;
-  files[`level-${sc.slug}.svg`] = levelSvg(sc, i + 1, release);
-});
-if ((CONFIG.upcoming || []).length) {
-  files['heading-locked.svg'] = headingSvg('LOCKED LEVELS', 'COMING SOON');
-  CONFIG.upcoming.forEach((u, i) => (files[`locked-${u.slug}.svg`] = lockedSvg(u, (CONFIG.showcases || []).length + i + 1)));
-}
 // Remove cards that are no longer produced (older layouts, dropped showcases).
 for (const name of await readdir(out))
-  if (/^(header|contributions|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
+  if (/^(header|contributions|inventory|quest-log|pin-\d+|showcase(-[\w-]+)?|section-[\w-]+|mood-[a-z]+|level-[\w-]+|locked-[\w-]+|action-[a-z]+|heading-[\w-]+)\.svg$/.test(name) && !files[name])
     await rm(join(out, name));
 const versions = {};
 for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
   versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
 }
-await writeFile(join(root, 'README.md'), readme(user, versions, shown, contributions));
+await writeFile(join(root, 'README.md'), readme(user, versions, releases, pouches));
 const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
 console.log(
   `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +
