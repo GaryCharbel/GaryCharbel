@@ -554,7 +554,7 @@ ${parts.join('\n\n')}
 `;
 }
 
-function readme(user, v, releases, pouches) {
+function readme(user, v, releases, pouches, state) {
   const img = (file, alt, width = '100%') => `<img src="assets/${file}?v=${v[file]}" width="${width}" alt="${esc(alt)}">`;
   const buttons = Object.keys(ACTIONS)
     .map((k) => `  <a href="${actionUrl(k)}">${img(`action-${k}.svg`, `${ACTIONS[k].label} the mascot`, '31%')}</a>`)
@@ -570,7 +570,7 @@ function readme(user, v, releases, pouches) {
 ${esc(sc.blurb)}<br>
 ${tags}${dl}
 
-<a href="${link}"><img src="${sc.preview}" width="100%" alt="${esc(sc.previewAlt)}"></a>
+<p align="center"><a href="${link}"><img src="${sc.preview}" width="85%" alt="${esc(sc.previewAlt)}"></a></p>
 
 ${details(sc, link)}`;
     })
@@ -588,7 +588,8 @@ ${details(sc, link)}`;
 
 <p align="center">
 ${buttons}
-  <br><sub>Say hi to my mascot: each button opens an issue, and it reacts up there in about a minute.</sub>
+  <br><sub>Mascot: ${state.word.toLowerCase()} · ${'♥'.repeat(state.hearts)}${'♡'.repeat(5 - state.hearts)} · ${state.last ? `last visitor pressed ${state.last.toLowerCase()}` : 'no visitors yet'}</sub>
+  <br><sub>Say hi: each button opens an issue, and the mascot reacts up there in about a minute.</sub>
 </p>
 
 ## Projects
@@ -667,7 +668,7 @@ for (const [name, content] of Object.entries(files)) {
   await writeFile(join(out, name), content);
   versions[name] = createHash('sha1').update(content).digest('hex').slice(0, 8);
 }
-await writeFile(join(root, 'README.md'), readme(user, versions, releases, pouches));
+await writeFile(join(root, 'README.md'), readme(user, versions, releases, pouches, shown));
 const kb = Object.values(files).reduce((n, c) => n + c.length, 0) / 1024;
 console.log(
   `Wrote README.md and ${Object.keys(files).length} cards (${kb.toFixed(0)} KB) for @${user.login}: ${totals.repositories} repositories, ` +

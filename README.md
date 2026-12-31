@@ -9,7 +9,8 @@
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mascot%3A%20pet&body=Press%20Submit.%20The%20mascot%20on%20the%20profile%20reacts%20in%20about%20a%20minute."><img src="assets/action-pet.svg?v=e012bf40" width="31%" alt="PET the mascot"></a>
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mascot%3A%20music&body=Press%20Submit.%20The%20mascot%20on%20the%20profile%20reacts%20in%20about%20a%20minute."><img src="assets/action-music.svg?v=ab8aa0f6" width="31%" alt="MUSIC the mascot"></a>
   <a href="https://github.com/GaryCharbel/GaryCharbel/issues/new?title=mascot%3A%20nap&body=Press%20Submit.%20The%20mascot%20on%20the%20profile%20reacts%20in%20about%20a%20minute."><img src="assets/action-nap.svg?v=9a9362d3" width="31%" alt="NAP the mascot"></a>
-  <br><sub>Say hi to my mascot: each button opens an issue, and it reacts up there in about a minute.</sub>
+  <br><sub>Mascot: chilling · ♥♥♡♡♡ · last visitor pressed pet</sub>
+  <br><sub>Say hi: each button opens an issue, and the mascot reacts up there in about a minute.</sub>
 </p>
 
 ## Projects
@@ -19,7 +20,7 @@
 Pixel Rainmeter clock with media controls, now playing and a cover-tinted visualizer.<br>
 `Rainmeter` `Python` `WinRT` `AudioLevel` · [Download the latest release](https://github.com/GaryCharbel/rainmeter-widget/releases/latest)
 
-<a href="https://github.com/GaryCharbel/rainmeter-widget"><img src="assets/showcase/mascot-clock-live.webp" width="100%" alt="Mascot Clock running: pixel clock, Spotify now playing and a live visualizer"></a>
+<p align="center"><a href="https://github.com/GaryCharbel/rainmeter-widget"><img src="assets/showcase/mascot-clock-live.webp" width="85%" alt="Mascot Clock running: pixel clock, Spotify now playing and a live visualizer"></a></p>
 
 <details>
 <summary>What's new in v1.4</summary>
@@ -51,7 +52,7 @@ Pixel Rainmeter clock with media controls, now playing and a cover-tinted visual
 A local-first desktop command center for tasks, calendar and reminders, in Flutter.<br>
 `Flutter` `Dart` `SQLite` `Riverpod` · [Download for Windows, macOS or Linux](https://github.com/GaryCharbel/personal-os/releases/latest)
 
-<a href="https://github.com/GaryCharbel/personal-os"><img src="assets/showcase/personal-os-demo.webp" width="100%" alt="Personal OS tour (development build): Overview, My Day, tasks list and board, calendar, projects, notes, habits, focus, finance, analytics, quick capture and the light theme"></a>
+<p align="center"><a href="https://github.com/GaryCharbel/personal-os"><img src="assets/showcase/personal-os-demo.webp" width="85%" alt="Personal OS tour (development build): Overview, My Day, tasks list and board, calendar, projects, notes, habits, focus, finance, analytics, quick capture and the light theme"></a></p>
 
 <details>
 <summary>What it does</summary>
@@ -76,7 +77,7 @@ A local-first desktop command center for tasks, calendar and reminders, in Flutt
 A pixel Touch Bar row in every app: launcher, Spotify with synced lyrics, Discord, clock.<br>
 `Swift` `AppKit` `Touch Bar` `XcodeGen` `Discord` · [Download the latest release](https://github.com/GaryCharbel/macos-touchbar-customizations/releases/latest)
 
-<a href="https://github.com/GaryCharbel/macos-touchbar-customizations"><img src="assets/showcase/touchbar-row.webp" width="100%" alt="Three views of the Touch Bar row, each in two parts. First: ESC, app icons, then Spotify with an Arabic title, previous, pause and next, the crowned mascot, volume, battery and the clock. Then the lyrics view with made-up lines, the mascot singing: one in English, one in Arabic mirrored"></a>
+<p align="center"><a href="https://github.com/GaryCharbel/macos-touchbar-customizations"><img src="assets/showcase/touchbar-row.webp" width="85%" alt="Three views of the Touch Bar row, each in two parts. First: ESC, app icons, then Spotify with an Arabic title, previous, pause and next, the crowned mascot, volume, battery and the clock. Then the lyrics view with made-up lines, the mascot singing: one in English, one in Arabic mirrored"></a></p>
 
 <details>
 <summary>What's new in v0.3.0</summary>
@@ -112,7 +113,7 @@ A pixel Touch Bar row in every app: launcher, Spotify with synced lyrics, Discor
 A read-only Windows dashboard for my Git repositories: branches, pull requests and what blocks them.<br>
 `Tauri` `Rust` `React` `TypeScript` · [Download for Windows](https://github.com/GaryCharbel/overlook/releases/latest)
 
-<a href="https://github.com/GaryCharbel/overlook"><img src="assets/showcase/overlook-tour.webp" width="100%" alt="Overlook's three screens with sample data: pull requests grouped by what blocks them, repositories with branch and local changes, and branches on this PC, on GitHub or both"></a>
+<p align="center"><a href="https://github.com/GaryCharbel/overlook"><img src="assets/showcase/overlook-tour.webp" width="85%" alt="Overlook's three screens with sample data: pull requests grouped by what blocks them, repositories with branch and local changes, and branches on this PC, on GitHub or both"></a></p>
 
 <details>
 <summary>What it does</summary>
