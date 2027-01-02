@@ -32,7 +32,7 @@
 
 <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/heading-contributions-dark-phone.svg?v=69bf35fb"><source media="(max-width: 600px)" srcset="assets/heading-contributions-light-phone.svg?v=90f614e7"><source media="(prefers-color-scheme: dark)" srcset="assets/heading-contributions-dark.svg?v=a8a1b14b"><img src="assets/heading-contributions-light.svg?v=bf8e35ba" width="100%" alt="Contributions"></picture>
 
-<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/contributions-dark-phone.svg?v=431f2028"><source media="(max-width: 600px)" srcset="assets/contributions-light-phone.svg?v=e22721b8"><source media="(prefers-color-scheme: dark)" srcset="assets/contributions-dark.svg?v=10f2cc90"><img src="assets/contributions-light.svg?v=84cd2c5c" width="100%" alt="Contributions in the last 12 months"></picture>
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/contributions-dark-phone.svg?v=2768dda7"><source media="(max-width: 600px)" srcset="assets/contributions-light-phone.svg?v=c0a399d5"><source media="(prefers-color-scheme: dark)" srcset="assets/contributions-dark.svg?v=d7ba694c"><img src="assets/contributions-light.svg?v=c84a4369" width="100%" alt="Contributions in the last 12 months"></picture>
 
 <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/heading-stack-dark-phone.svg?v=1662efdc"><source media="(max-width: 600px)" srcset="assets/heading-stack-light-phone.svg?v=4b363a70"><source media="(prefers-color-scheme: dark)" srcset="assets/heading-stack-dark.svg?v=7628f9ff"><img src="assets/heading-stack-light.svg?v=251f4b28" width="100%" alt="Stack"></picture>
 
